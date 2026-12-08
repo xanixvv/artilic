@@ -90,6 +90,11 @@ export async function connectSpotify() {
     code_challenge_method: "S256",
     code_challenge: challenge,
   });
+  console.log("Spotify redirect URI:", params.get("redirect_uri"));
+  console.log("Spotify client ID:", params.get("client_id"));
+  console.log("Spotify authorization URL:", 
+    `https://accounts.spotify.com/authorize?${params.toString()}`
+    );
 
   window.location.assign(
     `https://accounts.spotify.com/authorize?${params.toString()}`
