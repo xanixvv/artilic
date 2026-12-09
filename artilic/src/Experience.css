@@ -2129,3 +2129,214 @@
     animation-iteration-count: 1 !important;
   }
 }
+
+
+/* =========================================
+   ARTILIC — LYRIC VIEWPORT SYSTEM
+========================================= */
+
+/* Keep the player and header fixed in the experience.
+   The lyric area itself becomes the scrollable region. */
+
+.artilic-experience {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.experience-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.experience-stage > div {
+  height: 100%;
+  min-height: 0;
+}
+
+.world-layout {
+  height: 100%;
+  min-height: 0;
+  box-sizing: border-box;
+}
+
+/* Five worlds: full lyrics, scroll inside the lyric panel. */
+
+.experience-lyrics.lyrics-scroll {
+  display: block;
+  max-height: clamp(150px, 34vh, 390px);
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(130, 130, 130, .55) transparent;
+  padding: 10px 12px 18px 3px;
+  scroll-behavior: smooth;
+}
+
+.experience-lyrics.lyrics-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.experience-lyrics.lyrics-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.experience-lyrics.lyrics-scroll::-webkit-scrollbar-thumb {
+  background: rgba(130, 130, 130, .5);
+  border-radius: 20px;
+}
+
+/* Give every lyric line room to breathe. */
+
+.experience-lyrics .experience-lyric {
+  position: relative;
+  margin: 0 0 17px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+/* ARCHIVE — printed, cut-and-pasted editorial typography */
+
+.lyrics-archive .experience-lyric {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(19px, 2.1vw, 29px);
+  line-height: 1.38;
+  letter-spacing: -.035em;
+  color: #4b4035;
+}
+
+.lyrics-archive .experience-lyric:nth-child(3n + 1) {
+  padding-left: 8%;
+}
+
+.lyrics-archive .experience-lyric:nth-child(3n + 2) {
+  font-style: italic;
+  font-size: clamp(22px, 2.5vw, 34px);
+}
+
+/* VINYL — bold sleeve typography */
+
+.lyrics-vinyl .experience-lyric {
+  font-family: Impact, "Arial Narrow", sans-serif;
+  text-transform: uppercase;
+  font-size: clamp(19px, 2vw, 27px);
+  letter-spacing: -.035em;
+  line-height: 1.2;
+  color: #827765;
+}
+
+.lyrics-vinyl .experience-lyric.is-active {
+  color: #201c17;
+  transform: rotate(-1deg);
+}
+
+/* Y2K — terminal / digital data */
+
+.lyrics-y2k .experience-lyric {
+  font-family: "Courier New", monospace;
+  font-size: clamp(14px, 1.45vw, 19px);
+  letter-spacing: .035em;
+  line-height: 1.7;
+  color: rgba(190, 255, 255, .45);
+}
+
+.lyrics-y2k .experience-lyric.is-active {
+  color: #d7ffff;
+  text-shadow: 0 0 12px rgba(0, 255, 255, .6);
+}
+
+/* SOFT FOCUS — airy, floating editorial text */
+
+.lyrics-soft .experience-lyric {
+  font-family: Georgia, serif;
+  font-style: italic;
+  font-size: clamp(20px, 2.4vw, 31px);
+  line-height: 1.55;
+  letter-spacing: -.025em;
+  color: rgba(255,255,255,.52);
+}
+
+.lyrics-soft .experience-lyric:nth-child(even) {
+  padding-left: 10%;
+}
+
+.lyrics-soft .experience-lyric.is-active {
+  color: #fff;
+  text-shadow: 0 0 25px rgba(255,255,255,.25);
+}
+
+/* AFTER HOURS — no scrolling, only a focused lyric window */
+
+.experience-lyrics.lyrics-focus {
+  max-height: none;
+  overflow: hidden;
+  padding: 12px 0;
+}
+
+.lyrics-afterhours .experience-lyric {
+  font-family: "Helvetica Neue", Arial, sans-serif;
+  font-weight: 200;
+  font-size: clamp(19px, 2.2vw, 29px);
+  line-height: 1.5;
+  letter-spacing: .025em;
+  color: rgba(255,255,255,.5);
+}
+
+.lyrics-afterhours .experience-lyric.is-active {
+  font-size: clamp(23px, 2.8vw, 36px);
+  font-weight: 300;
+  color: #fff;
+  text-shadow: 0 0 28px rgba(160, 170, 255, .4);
+}
+
+/* FREESTYLE — its canvas is a stage, not a document */
+
+.freestyle-lyric-field {
+  overflow: hidden;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.freestyle-lyric {
+  max-width: min(42vw, 480px);
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: clamp(19px, 3vw, 43px);
+  font-weight: 900;
+  line-height: .98;
+  letter-spacing: -.055em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.freestyle-lyric.is-active {
+  color: #fff;
+  text-shadow: 3px 4px 0 rgba(0,0,0,.25);
+}
+
+/* Mobile: preserve the viewport and make lyric panels usable. */
+
+@media (max-width: 700px) {
+  .experience-lyrics.lyrics-scroll {
+    max-height: 30vh;
+    padding-right: 10px;
+  }
+
+  .lyrics-archive .experience-lyric,
+  .lyrics-soft .experience-lyric {
+    font-size: 19px;
+  }
+
+  .lyrics-vinyl .experience-lyric {
+    font-size: 18px;
+  }
+
+  .freestyle-lyric {
+    max-width: 65vw;
+    font-size: clamp(18px, 5vw, 30px);
+  }
+}
