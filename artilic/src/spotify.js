@@ -8,6 +8,7 @@ const REDIRECT_URI = (
 const SCOPES = [
   "user-read-playback-state",
   "user-read-currently-playing",
+  "user-modify-playback-state",
 ].join(" ");
 
 const TOKEN_KEY = "artilic_spotify_token";
@@ -327,4 +328,48 @@ export function disconnectSpotify() {
   localStorage.removeItem(TOKEN_KEY);
   sessionStorage.removeItem(VERIFIER_KEY);
   sessionStorage.removeItem(STATE_KEY);
+}
+
+
+export async function controlSpotifyPlayback(action) {
+  if (!["play", "pause"].includes(action)) {
+    throw new Error("Invalid playback action.");
+  }
+
+  const accessToken = await getSpotifyAccessToken();
+
+  const response = await fetch(
+    `https://api.spotify.com/v1/me/player/${action}`,
+    {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    }
+  );
+
+  if (response.status === 204 || response.ok) {
+    return true;
+  }
+
+  if (response.status === 401) {
+    localStorage.removeItem(TOKEN_KEY);
+    throw new Error("Spotify session expired. Please reconnect.");
+  }
+
+  if (response.status === 404) {
+    throw new Error("No active Spotify playback device was found.");
+  }
+
+  if (response.status === 403) {
+    throw new Error(
+      "Spotify denied playback control. Check your account and permissions."
+    );
+  }
+
+  if (response.status === 429) {
+    throw new Error("Spotify is receiving too many requests. Try again shortly.");
+  }
+
+  throw new Error(`Spotify playback control failed (${response.status}).`);
 }

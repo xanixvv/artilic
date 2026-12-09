@@ -6,6 +6,7 @@ import {
 } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { fetchTrackLyrics } from "./lyrics";
+import { controlSpotifyPlayback } from "./spotify";
 
 import {
   ArrowLeft,
@@ -26,6 +27,8 @@ import "./Experience.css";
 
 const LyricsContext = createContext({
   lines: [],
+  timedLines: [],
+  isSynced: false,
   status: "Connect Spotify and play a track to find its lyrics.",
 });
 
@@ -196,7 +199,7 @@ function LyricLines({
   className = "",
   theme = "archive",
 }) {
-  const { lines, status } = useContext(LyricsContext);
+  const { lines, status, isSynced } = useContext(LyricsContext);
 
   const words = wordVariants[theme] || wordVariants.archive;
 
@@ -213,7 +216,7 @@ function LyricLines({
   return (
     <div className={`experience-lyrics ${className}`}>
       {lines.map((line, index) => {
-        const active = index === activeLine;
+        const active = !isSynced || index === activeLine;
 
         return (
           <motion.p
@@ -701,10 +704,10 @@ function FreestyleExperience({ activeLine }) {
                   active ? "is-active" : ""
                 }`}
                 style={{
-                  left: positions[index].left,
-                  top: positions[index].top,
-                  rotate: positions[index].rotate,
-                }}
+                    left: positions[index % positions.length].left,
+                    top: positions[index % positions.length].top,
+                    rotate: positions[index % positions.length].rotate,
+                    }}
                 animate={
                   active
                     ? {
@@ -806,19 +809,30 @@ export default function Experience({
   spotifyTrack,
   onDisconnectSpotify,
 }) {
-  const [activeWorld, setActiveWorld] = useState(null);
-  const [activeLine, setActiveLine] = useState(0);
-  const [lyricsLines, setLyricsLines] = useState([]);
-  const [lyricsStatus, setLyricsStatus] = useState(
+const [activeWorld, setActiveWorld] = useState(null);
+const [activeLine, setActiveLine] = useState(0);
+
+const [lyricsLines, setLyricsLines] = useState([]);
+const [timedLyrics, setTimedLyrics] = useState([]);
+const [lyricsSynced, setLyricsSynced] = useState(false);
+
+const [lyricsStatus, setLyricsStatus] = useState(
   "Connect Spotify and play a track to find its lyrics."
 );
 
-  const theme = getTheme(activeWorld);
-  const fallbackTrack = details[theme] || details.archive;
+const [playbackPosition, setPlaybackPosition] = useState(0);
+const [playbackBusy, setPlaybackBusy] = useState(false);
+const [playbackOverride, setPlaybackOverride] = useState(null);
+const [playbackError, setPlaybackError] = useState("");
 
-  useEffect(() => {
+const theme = getTheme(activeWorld);
+const fallbackTrack = details[theme] || details.archive;
+
+useEffect(() => {
   if (!spotifyConnected || !spotifyTrack?.name) {
     setLyricsLines([]);
+    setTimedLyrics([]);
+    setLyricsSynced(false);
     setLyricsStatus(
       "Connect Spotify and play a track to find its lyrics."
     );
@@ -829,8 +843,10 @@ export default function Experience({
 
   async function loadLyrics() {
     setLyricsLines([]);
-    setLyricsStatus("Searching for lyrics…");
-    setActiveLine(0);
+    setTimedLyrics([]);
+    setLyricsSynced(false);
+    setLyricsStatus("Searching for matching lyrics...");
+    setActiveLine(-1);
 
     try {
       const result = await fetchTrackLyrics(
@@ -840,11 +856,13 @@ export default function Experience({
 
       if (controller.signal.aborted) return;
 
-      setLyricsLines(result.lines);
+      setLyricsLines(result.lines || []);
+      setTimedLyrics(result.timedLines || []);
+      setLyricsSynced(Boolean(result.isSynced));
       setLyricsStatus(result.status);
     } catch (error) {
       if (error.name !== "AbortError") {
-        console.error(error);
+        console.error("Lyrics loading error:", error);
         setLyricsStatus("Couldn't load lyrics.");
       }
     }
@@ -875,16 +893,58 @@ export default function Experience({
     };
   }, []);
 
-  // Visual demo lyrics move independently of Spotify audio.
-  useEffect(() => {
-    if (!activeWorld) return;
+  // Estimate the current playback position between Spotify updates.
+useEffect(() => {
+  if (!spotifyTrack) {
+    setPlaybackPosition(0);
+    return;
+  }
 
-    const timer = window.setInterval(() => {
-      setActiveLine((current) => (current + 1) % lyrics.length);
-    }, 6000);
+  const startingPosition = spotifyTrack.progress_ms || 0;
+  const startedAt = Date.now();
 
-    return () => window.clearInterval(timer);
-  }, [activeWorld, theme]);
+  setPlaybackPosition(startingPosition);
+
+  const timer = window.setInterval(() => {
+    const elapsed = spotifyTrack.is_playing
+      ? Date.now() - startedAt
+      : 0;
+
+    setPlaybackPosition(
+      Math.min(
+        spotifyTrack.duration_ms || Infinity,
+        startingPosition + elapsed
+      )
+    );
+  }, 100);
+
+  return () => window.clearInterval(timer);
+}, [
+  spotifyTrack?.id,
+  spotifyTrack?.progress_ms,
+  spotifyTrack?.is_playing,
+  spotifyTrack?.duration_ms,
+]);
+
+// Select the lyric whose actual timestamp matches playback.
+useEffect(() => {
+  if (!lyricsSynced || !timedLyrics.length) {
+    setActiveLine(-1);
+    return;
+  }
+
+  let currentIndex = -1;
+
+  for (let i = 0; i < timedLyrics.length; i++) {
+    if (timedLyrics[i].timeMs <= playbackPosition) {
+      currentIndex = i;
+    } else {
+      break;
+    }
+  }
+
+  setActiveLine(currentIndex);
+}, [playbackPosition, timedLyrics, lyricsSynced]);
 
   useEffect(() => {
     if (!activeWorld) return;
@@ -932,6 +992,36 @@ export default function Experience({
 
     return `${minutes}:${String(seconds).padStart(2, "0")}`;
   };
+
+  const displayedPlaying =
+  playbackOverride ?? Boolean(spotifyTrack?.is_playing);
+
+useEffect(() => {
+  setPlaybackOverride(null);
+}, [spotifyTrack?.is_playing, spotifyTrack?.id]);
+
+const togglePlayback = async () => {
+  if (!spotifyConnected || !spotifyTrack || playbackBusy) return;
+
+  const nextPlaying = !displayedPlaying;
+
+  // Update the button immediately instead of waiting for Spotify.
+  setPlaybackOverride(nextPlaying);
+  setPlaybackBusy(true);
+  setPlaybackError("");
+
+  try {
+    await controlSpotifyPlayback(
+      nextPlaying ? "play" : "pause"
+    );
+  } catch (error) {
+    setPlaybackOverride(null);
+    setPlaybackError(error.message);
+    console.error("Playback control error:", error);
+  } finally {
+    setPlaybackBusy(false);
+  }
+};
 
   return (
     <AnimatePresence>
@@ -985,6 +1075,8 @@ export default function Experience({
                 <LyricsContext.Provider
   value={{
     lines: lyricsLines,
+    timedLines: timedLyrics,
+    isSynced: lyricsSynced,
     status: lyricsStatus,
   }}
 >
@@ -1031,22 +1123,19 @@ export default function Experience({
                 </button>
 
                 <button
-                  className="player-play"
-                  aria-label="Open track in Spotify"
-                  disabled={!currentTrack.url}
-                  onClick={() => {
-                    if (currentTrack.url) {
-                      window.open(
-                        currentTrack.url,
-                        "_blank",
-                        "noopener,noreferrer"
-                      );
-                    }
-                  }}
-                  title="Open this track in Spotify"
-                >
-                  <ExternalLink size={17} />
-                </button>
+  className="player-play"
+  aria-label={displayedPlaying ? "Pause track" : "Play track"}
+  disabled={!spotifyConnected || !spotifyTrack || playbackBusy}
+  onClick={togglePlayback}
+  title={
+    playbackError ||
+    (displayedPlaying ? "Pause track" : "Play track")
+  }
+>
+  {displayedPlaying
+    ? <Pause size={17} />
+    : <Play size={17} />}
+</button>
 
                 <button
                   aria-label="Next track"
