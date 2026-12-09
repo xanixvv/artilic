@@ -115,6 +115,7 @@ function getTheme(world) {
    A WORLD OF WORDS
 ========================================= */
 
+
 function AtlasExperience({ activeLine }) {
   const { lines, status } = useContext(LyricsContext);
 
@@ -139,31 +140,19 @@ function AtlasExperience({ activeLine }) {
         <motion.div
           className="atlas-orbit atlas-orbit-one"
           animate={{ rotate: 360 }}
-          transition={{
-            duration: 42,
-            repeat: Infinity,
-            ease: "linear",
-          }}
+          transition={{ duration: 42, repeat: Infinity, ease: "linear" }}
         />
 
         <motion.div
           className="atlas-orbit atlas-orbit-two"
           animate={{ rotate: -360 }}
-          transition={{
-            duration: 58,
-            repeat: Infinity,
-            ease: "linear",
-          }}
+          transition={{ duration: 58, repeat: Infinity, ease: "linear" }}
         />
 
         <motion.div
           className="atlas-globe"
           animate={{ rotate: 360 }}
-          transition={{
-            duration: 100,
-            repeat: Infinity,
-            ease: "linear",
-          }}
+          transition={{ duration: 100, repeat: Infinity, ease: "linear" }}
         >
           <div className="atlas-globe-highlight" />
           <div className="atlas-globe-land atlas-land-one" />
@@ -173,40 +162,40 @@ function AtlasExperience({ activeLine }) {
           <div className="atlas-globe-longitudes" />
         </motion.div>
 
-        <div className="atlas-word-orbits">
+        {/* The entire lyric orbit rotates around the globe. */}
+        <motion.div
+          className="atlas-word-orbits"
+          animate={{ rotate: 360 }}
+          transition={{
+            duration: 55,
+            repeat: Infinity,
+            ease: "linear",
+          }}
+        >
           {orbitWords.map((word, index) => {
             const angle = (360 / orbitWords.length) * index;
 
             return (
-              <motion.div
+              <motion.span
                 key={`${safeActive}-${index}-${word}`}
                 className={`atlas-orbit-word atlas-orbit-word-${index % 5}`}
-                initial={{
-                  opacity: 0,
-                  scale: 0.45,
-                  rotate: angle - 25,
-                }}
-                animate={{
-                  opacity: 1,
-                  scale: 1,
-                  rotate: angle,
-                }}
-                transition={{
-                  duration: 0.8,
-                  delay: index * 0.055,
-                  type: "spring",
-                  stiffness: 75,
-                  damping: 13,
-                }}
                 style={{
                   "--word-angle": `${angle}deg`,
                 }}
+                initial={{ opacity: 0, scale: 0.5 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{
+                  duration: 0.7,
+                  delay: index * 0.04,
+                  type: "spring",
+                  stiffness: 80,
+                }}
               >
                 {word}
-              </motion.div>
+              </motion.span>
             );
           })}
-        </div>
+        </motion.div>
 
         <div className="atlas-center-label">
           <Orbit size={15} />
@@ -226,10 +215,12 @@ function AtlasExperience({ activeLine }) {
   );
 }
 
+
 /* =========================================
    02 — SIDE A
    THE RECORD IS THE CANVAS
 ========================================= */
+
 
 function SideAExperience({ activeLine }) {
   const { lines, status } = useContext(LyricsContext);
@@ -300,42 +291,41 @@ function SideAExperience({ activeLine }) {
           </span>
 
           <div className="sidea-lyric-rings">
-            {[0, 1, 2].map((ring) => (
-              <motion.div
-                key={ring}
-                className={`sidea-lyric-ring sidea-lyric-ring-${ring}`}
-                animate={{ rotate: ring % 2 ? -360 : 360 }}
-                transition={{
-                  duration: 35 + ring * 12,
-                  repeat: Infinity,
-                  ease: "linear",
-                }}
-              >
-                {words.map((word, index) => (
-                  <motion.span
-                    key={`${safeActive}-${ring}-${index}`}
-                    className="sidea-ring-word"
-                    initial={{
-                      opacity: 0,
-                      scale: 0.5,
-                    }}
-                    animate={{
-                      opacity: 1,
-                      scale: 1,
-                    }}
-                    transition={{
-                      delay: index * 0.045,
-                      duration: 0.65,
-                    }}
-                    style={{
-                      transform: `rotate(${(360 / words.length) * index}deg) translateY(-${65 + ring * 38}px)`,
-                    }}
-                  >
-                    {word}
-                  </motion.span>
-                ))}
-              </motion.div>
-            ))}
+            {[0, 1, 2].map((ringIndex) => {
+              const ringWords = words
+                .map((word, index) => ({ word, index }))
+                .filter(({ index }) => index % 3 === ringIndex);
+
+              return (
+                <motion.div
+                  key={ringIndex}
+                  className={`sidea-lyric-ring sidea-lyric-ring-${ringIndex}`}
+                  animate={{ rotate: ringIndex % 2 ? -360 : 360 }}
+                  transition={{
+                    duration: 32 + ringIndex * 13,
+                    repeat: Infinity,
+                    ease: "linear",
+                  }}
+                >
+                  {ringWords.map(({ word, index }, wordIndex) => {
+                    const angle =
+                      (360 / Math.max(ringWords.length, 1)) * wordIndex;
+
+                    return (
+                      <span
+                        key={`${safeActive}-${index}`}
+                        className="sidea-ring-word"
+                        style={{
+                          "--word-angle": `${angle}deg`,
+                        }}
+                      >
+                        {word}
+                      </span>
+                    );
+                  })}
+                </motion.div>
+              );
+            })}
           </div>
         </div>
       </div>

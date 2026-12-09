@@ -1331,3 +1331,425 @@ button {
     font-size: 8px;
   }
 }
+
+
+/* =========================================
+   ARTILIC HOMEPAGE — GLASS MUSIC FOLDER
+========================================= */
+
+.music-folder-artwork {
+  position: relative;
+  width: 100%;
+  max-width: 650px;
+  aspect-ratio: 1 / .94;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  isolation: isolate;
+  overflow: visible;
+}
+
+.music-folder-artwork::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 80%;
+  height: 75%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, rgba(172, 143, 110, .2), transparent 68%);
+  filter: blur(28px);
+}
+
+.music-folder-heading {
+  position: absolute;
+  top: 9%;
+  left: 8%;
+  right: 8%;
+  display: flex;
+  justify-content: space-between;
+  color: rgba(255,255,255,.42);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: .17em;
+}
+
+.music-folder-trigger {
+  position: relative;
+  width: 100%;
+  height: 76%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  overflow: visible;
+}
+
+.music-folder-tab {
+  position: absolute;
+  top: 8%;
+  left: 11%;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 15px;
+  border: 1px solid rgba(255,255,255,.22);
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0;
+  background: rgba(255,255,255,.1);
+  backdrop-filter: blur(18px);
+  color: rgba(255,255,255,.85);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: .13em;
+}
+
+.music-folder-cards {
+  position: absolute;
+  top: 15%;
+  left: 0;
+  right: 0;
+  height: 68%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 1000px;
+}
+
+.music-folder-card {
+  position: absolute;
+  width: clamp(120px, 16vw, 175px);
+  height: clamp(175px, 23vw, 250px);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.28);
+  border-radius: 18px;
+  background: linear-gradient(
+    145deg,
+    rgba(255,255,255,.23),
+    rgba(255,255,255,.06)
+  );
+  box-shadow:
+    0 24px 55px rgba(0,0,0,.25),
+    inset 0 1px 0 rgba(255,255,255,.22);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  text-align: left;
+}
+
+.folder-card-one {
+  background:
+    radial-gradient(circle at 70% 30%, #c88d69, transparent 45%),
+    linear-gradient(145deg, #533f3b, #201c23);
+}
+
+.folder-card-two {
+  background:
+    radial-gradient(circle at 35% 35%, #8d9c9d, transparent 50%),
+    linear-gradient(145deg, #33454b, #171d26);
+}
+
+.folder-card-three {
+  background:
+    radial-gradient(circle at 60% 30%, #bd8e7d, transparent 45%),
+    linear-gradient(145deg, #59414b, #221a28);
+}
+
+.folder-card-four {
+  background:
+    radial-gradient(circle at 40% 35%, #d9ba78, transparent 45%),
+    linear-gradient(145deg, #5b4d32, #211d18);
+}
+
+.folder-card-index {
+  color: rgba(255,255,255,.6);
+  font-size: 8px;
+  letter-spacing: .15em;
+}
+
+.folder-card-art {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  color: rgba(255,255,255,.86);
+  font-family: Georgia, serif;
+  font-size: clamp(35px, 5vw, 65px);
+  font-style: italic;
+}
+
+.folder-card-title {
+  color: white;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.folder-card-artist {
+  color: rgba(255,255,255,.55);
+  font-size: 8px;
+  letter-spacing: .1em;
+}
+
+.music-folder-current {
+  width: clamp(145px, 19vw, 205px);
+  height: clamp(205px, 27vw, 285px);
+  padding: 10px;
+  background: rgba(30, 28, 29, .6);
+  border-color: rgba(255,255,255,.42);
+}
+
+.folder-current-cover {
+  width: 100%;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 11px;
+  background:
+    radial-gradient(circle at 50% 35%, #b58d6c, transparent 45%),
+    linear-gradient(145deg, #40302c, #151419);
+  background-size: cover;
+  background-position: center;
+  color: rgba(255,255,255,.8);
+}
+
+.folder-current-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 3px 3px;
+}
+
+.folder-current-label {
+  color: #c5e7a2;
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: .15em;
+}
+
+.folder-current-info strong {
+  overflow: hidden;
+  color: #fff;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folder-current-info small {
+  overflow: hidden;
+  color: rgba(255,255,255,.55);
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.music-folder-hint {
+  position: absolute;
+  bottom: 3%;
+  left: 0;
+  right: 0;
+  color: rgba(255,255,255,.42);
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: .17em;
+  text-align: center;
+}
+
+.glass-player-dock {
+  position: absolute;
+  z-index: 20;
+  left: 4%;
+  right: 4%;
+  bottom: 7%;
+  min-height: 66px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 17px;
+  background: rgba(255,255,255,.105);
+  box-shadow: 0 15px 45px rgba(0,0,0,.17);
+  backdrop-filter: blur(25px);
+  -webkit-backdrop-filter: blur(25px);
+}
+
+.glass-player-art {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 9px;
+  background: rgba(255,255,255,.12);
+  color: white;
+}
+
+.glass-player-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.glass-player-info {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.glass-player-info strong {
+  overflow: hidden;
+  color: #fff;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.glass-player-info span {
+  overflow: hidden;
+  color: rgba(255,255,255,.58);
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.glass-player-wave {
+  height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.glass-player-wave span {
+  width: 3px;
+  min-height: 4px;
+  border-radius: 4px;
+  background: #d2f5a7;
+}
+
+.glass-player-status {
+  color: rgba(255,255,255,.55);
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: .12em;
+}
+
+.music-folder-caption {
+  position: absolute;
+  bottom: -2%;
+  left: 8%;
+  right: 8%;
+  display: flex;
+  justify-content: space-between;
+  color: rgba(255,255,255,.35);
+  font-size: 7px;
+  letter-spacing: .15em;
+}
+
+@media (max-width: 850px) {
+  .music-folder-card {
+    width: 130px;
+    height: 185px;
+  }
+
+  .music-folder-current {
+    width: 155px;
+    height: 215px;
+  }
+
+  .music-folder-cards {
+    top: 18%;
+  }
+
+  .glass-player-dock {
+    bottom: 5%;
+  }
+}
+
+@media (max-width: 600px) {
+  .music-folder-artwork {
+    aspect-ratio: 1 / 1.05;
+    margin-top: 12px;
+  }
+
+  .music-folder-heading {
+    top: 5%;
+    font-size: 6px;
+  }
+
+  .music-folder-trigger {
+    height: 76%;
+  }
+
+  .music-folder-cards {
+    top: 13%;
+    height: 65%;
+  }
+
+  .music-folder-card {
+    width: 105px;
+    height: 155px;
+    padding: 8px;
+    border-radius: 13px;
+  }
+
+  .music-folder-current {
+    width: 130px;
+    height: 180px;
+  }
+
+  .music-folder-card .folder-card-title {
+    font-size: 9px;
+  }
+
+  .music-folder-card .folder-card-artist {
+    font-size: 6px;
+  }
+
+  .music-folder-tab {
+    top: 7%;
+    left: 8%;
+    padding: 8px 10px;
+    font-size: 7px;
+  }
+
+  .glass-player-dock {
+    left: 2%;
+    right: 2%;
+    bottom: 4%;
+    min-height: 56px;
+    padding: 8px;
+    gap: 8px;
+  }
+
+  .glass-player-art {
+    width: 35px;
+    height: 35px;
+    flex-basis: 35px;
+  }
+
+  .glass-player-info strong {
+    font-size: 9px;
+  }
+
+  .glass-player-info span {
+    font-size: 7px;
+  }
+
+  .glass-player-status {
+    font-size: 6px;
+  }
+
+  .music-folder-caption {
+    font-size: 5px;
+  }
+}

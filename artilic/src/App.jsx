@@ -180,140 +180,159 @@ function Navbar({
    HERO ARTWORK
 ========================================= */
 
+
 function HeroArtwork({ spotifyTrack }) {
-  const [pointer, setPointer] = useState({
-    x: 0,
-    y: 0,
-    active: false,
-  });
+  const [expanded, setExpanded] = useState(false);
 
-  const handlePointerMove = (event) => {
-    const bounds = event.currentTarget.getBoundingClientRect();
+  const recommendations = [
+    { title: "Midnight Memories", artist: "YOUR NEXT MOOD", tone: "folder-card-one" },
+    { title: "Somewhere Else", artist: "ON REPEAT", tone: "folder-card-two" },
+    { title: "Slow Motion", artist: "A LITTLE LATER", tone: "folder-card-three" },
+    { title: "Golden Hour", artist: "IN YOUR ROTATION", tone: "folder-card-four" },
+  ];
 
-    const x = ((event.clientX - bounds.left) / bounds.width) * 2 - 1;
-    const y = ((event.clientY - bounds.top) / bounds.height) * 2 - 1;
+  const currentTitle = spotifyTrack?.name || "Your soundtrack";
+  const currentArtist = spotifyTrack?.artists || "Connect Spotify to begin";
 
-    setPointer({
-      x: Math.max(-1, Math.min(1, x)),
-      y: Math.max(-1, Math.min(1, y)),
-      active: true,
-    });
-  };
-
-  const resetPointer = () => {
-    setPointer({ x: 0, y: 0, active: false });
-  };
-
-  const borderRadius = pointer.active
-    ? `${42 - pointer.y * 5}% ${58 + pointer.y * 5}% ${
-        55 + pointer.x * 5
-      }% ${45 - pointer.x * 5}% / ${43 + pointer.x * 4}% ${
-        44 - pointer.x * 4
-      }% ${56 - pointer.y * 4}% ${57 + pointer.y * 4}%`
-    : "42% 58% 55% 45% / 43% 44% 56% 57%";
+  const currentImage = spotifyTrack?.image;
 
   return (
-    <div className="hero-artwork">
-      <motion.div
-        className="art-orbit orbit-one"
-        whileHover={{ scale: 1.075, rotate: 7, opacity: 0.82 }}
-        transition={{ duration: 0.8 }}
-      />
+    <div
+      className={`hero-artwork music-folder-artwork ${
+        expanded ? "folder-expanded" : ""
+      }`}
+      onMouseEnter={() => setExpanded(true)}
+      onMouseLeave={() => setExpanded(false)}
+    >
+      <div className="music-folder-heading">
+        <span className="music-folder-kicker">YOUR MUSIC, IN MOTION</span>
+        <span className="music-folder-brand">ARTILIC / 001</span>
+      </div>
 
-      <motion.div
-        className="art-orbit orbit-two"
-        whileHover={{ scale: 0.84, rotate: 52, opacity: 1 }}
-        transition={{ duration: 1 }}
-      />
-
-      <motion.div
-        className="art-sphere-wrap"
-        animate={{ rotate: 360, y: [0, -5, 0, 3, 0] }}
-        transition={{
-          rotate: { duration: 48, repeat: Infinity, ease: "linear" },
-          y: { duration: 6, repeat: Infinity, ease: "easeInOut" },
-        }}
+      <button
+        className="music-folder-trigger"
+        onClick={() => setExpanded((value) => !value)}
+        aria-expanded={expanded}
+        aria-label={expanded ? "Close music folder" : "Open music folder"}
       >
-        <motion.div
-          className="art-sphere"
-          onPointerEnter={() =>
-            setPointer((current) => ({ ...current, active: true }))
-          }
-          onPointerMove={handlePointerMove}
-          onPointerLeave={resetPointer}
-          animate={{
-            scaleX: pointer.active ? 1 + pointer.x * 0.105 : 1,
-            scaleY: pointer.active ? 1 - pointer.x * 0.055 : 1,
-            rotate: pointer.active ? pointer.x * 5 : 0,
-            borderRadius,
-          }}
-          transition={{
-            type: "spring",
-            stiffness: 145,
-            damping: 17,
-          }}
-        >
-          <motion.div
-            className="sphere-highlight"
-            animate={{
-              x: pointer.active ? pointer.x * 13 : 0,
-              y: pointer.active ? pointer.y * 10 : 0,
-              scale: pointer.active ? 1.08 : 1,
-            }}
-            transition={{ type: "spring", stiffness: 110, damping: 18 }}
-          />
-
-          <div className="sphere-shadow" />
-        </motion.div>
-      </motion.div>
-
-      <motion.div
-        className="floating-note note-one"
-        animate={{ y: [0, -13, 0], rotate: [-5, -2, -5] }}
-        transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
-      >
-        <span className="note-label">
-          {spotifyTrack ? "NOW PLAYING" : "YOUR SOUNDTRACK"}
+        <span className="music-folder-tab">
+          <Music2 size={15} />
+          <span>YOUR ROTATION</span>
         </span>
-        <span className="note-song">
-          {spotifyTrack?.name || "A different world."}
-        </span>
-        <span className="note-sub">
-          {spotifyTrack?.artists || "01 — THE EXPERIENCE"}
-        </span>
-      </motion.div>
 
-      <motion.div
-        className="floating-note note-two"
-        animate={{ y: [0, 12, 0], rotate: [4, 7, 4] }}
-        transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-      >
-        <span className="note-label">VISUAL FREQUENCY</span>
-
-        <div className="mini-bars">
-          {[18, 30, 12, 38, 24, 42, 15, 31, 20, 36, 13].map((height, i) => (
-            <motion.span
-              key={i}
-              animate={{ height: [height, height * 0.45, height] }}
+        <div className="music-folder-cards">
+          {recommendations.map((song, index) => (
+            <motion.div
+              key={song.title}
+              className={`music-folder-card ${song.tone}`}
+              animate={{
+                x: expanded
+                  ? (index - 1.5) * 78
+                  : (index - 1.5) * 32,
+                y: expanded ? (index % 2 ? 8 : -8) : 0,
+                rotate: expanded
+                  ? (index - 1.5) * 8
+                  : (index - 1.5) * 5,
+                scale: expanded ? 1 : 0.92,
+              }}
               transition={{
-                duration: 0.9 + i * 0.08,
+                type: "spring",
+                stiffness: 130,
+                damping: 17,
+              }}
+              style={{ zIndex: index + 1 }}
+            >
+              <span className="folder-card-index">
+                0{index + 1}
+              </span>
+              <span className="folder-card-art">
+                {index === 0 ? "M." : index === 1 ? "S." : index === 2 ? "Ⅱ" : "✳"}
+              </span>
+              <span className="folder-card-title">{song.title}</span>
+              <span className="folder-card-artist">{song.artist}</span>
+            </motion.div>
+          ))}
+
+          <motion.div
+            className="music-folder-card music-folder-current"
+            animate={{
+              x: 0,
+              y: expanded ? -14 : -4,
+              rotate: 0,
+              scale: expanded ? 1.08 : 1,
+            }}
+            transition={{
+              type: "spring",
+              stiffness: 150,
+              damping: 17,
+            }}
+            style={{ zIndex: 10 }}
+          >
+            <div
+              className="folder-current-cover"
+              style={
+                currentImage
+                  ? { backgroundImage: `url("${currentImage}")` }
+                  : {}
+              }
+            >
+              {!currentImage && <Music2 size={35} />}
+            </div>
+
+            <div className="folder-current-info">
+              <span className="folder-current-label">
+                {spotifyTrack ? "NOW PLAYING" : "YOUR SOUNDTRACK"}
+              </span>
+              <strong>{currentTitle}</strong>
+              <small>{currentArtist}</small>
+            </div>
+          </motion.div>
+        </div>
+
+        <span className="music-folder-hint">
+          {expanded ? "TAP TO CLOSE" : "HOVER OR TAP TO OPEN"}
+        </span>
+      </button>
+
+      <div className="glass-player-dock">
+        <div className="glass-player-art">
+          {currentImage ? (
+            <img src={currentImage} alt="" />
+          ) : (
+            <Music2 size={18} />
+          )}
+        </div>
+
+        <div className="glass-player-info">
+          <strong>{currentTitle}</strong>
+          <span>{currentArtist}</span>
+        </div>
+
+        <div className="glass-player-wave">
+          {[12, 22, 15, 28, 17, 25, 11].map((height, index) => (
+            <motion.span
+              key={index}
+              animate={{
+                height: [height, height * 0.45, height],
+              }}
+              transition={{
+                duration: 0.8 + index * 0.12,
                 repeat: Infinity,
                 ease: "easeInOut",
               }}
             />
           ))}
         </div>
-      </motion.div>
 
-      <motion.div
-        className="art-caption"
-        animate={{ opacity: [0.45, 0.9, 0.45] }}
-        transition={{ duration: 4, repeat: Infinity }}
-      >
-        SOUND IN FORM
-      </motion.div>
+        <span className="glass-player-status">
+          {spotifyTrack?.is_playing ? "LIVE" : "ARTILIC"}
+        </span>
+      </div>
 
-      <div className="art-index">FIG. 001 — ARTILIC</div>
+      <div className="music-folder-caption">
+        <span>COLLECT MOMENTS.</span>
+        <span>PLAY THEM DIFFERENTLY.</span>
+      </div>
     </div>
   );
 }
