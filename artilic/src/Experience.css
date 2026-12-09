@@ -1852,3 +1852,280 @@
   letter-spacing: 0.04em;
   font-style: italic;
 }
+
+
+/* =========================================
+   ARTILIC — WORLD 07: HINGLISH
+========================================= */
+
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700;800;900&display=swap');
+
+.hinglish-card-art {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 220px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 9%;
+  background:
+    radial-gradient(ellipse at 80% 20%, rgba(255,255,255,.13), transparent 35%),
+    repeating-linear-gradient(125deg, rgba(255,255,255,.025) 0 1px, transparent 1px 5px),
+    #334b2e;
+  color: #ff8acb;
+}
+
+.hinglish-card-kicker,
+.hinglish-card-caption {
+  position: relative;
+  z-index: 2;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .2em;
+}
+
+.hinglish-card-art strong {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  margin: 5px 0;
+  font-size: clamp(42px, 6vw, 76px);
+  line-height: .95;
+  font-weight: 900;
+  letter-spacing: -.07em;
+  text-shadow: 5px 7px 0 #81365f, 9px 11px 0 rgba(0,0,0,.28);
+  transform: rotate(-3deg);
+}
+
+.hinglish-card-art strong > span {
+  margin-left: -3px;
+}
+
+.hinglish-card-art strong:first-letter {
+  font-family: "Noto Sans Devanagari", sans-serif;
+}
+
+.hinglish-card-orbit {
+  position: absolute;
+  width: 190px;
+  height: 190px;
+  right: -50px;
+  bottom: -100px;
+  border: 1px solid rgba(255,138,203,.55);
+  border-radius: 50%;
+  box-shadow: 0 0 0 16px rgba(255,138,203,.05),
+              0 0 0 34px rgba(255,138,203,.04);
+}
+
+/* Full-screen experience */
+
+.experience-hinglish {
+  --accent: #ff83c5;
+  background: #34482e;
+  color: #fff0f6;
+}
+
+.hinglish-layout {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 100%;
+  padding: clamp(22px, 4vw, 55px);
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 30%, rgba(255,125,190,.1), transparent 48%),
+    linear-gradient(135deg, #34482e, #182b20 75%);
+}
+
+.hinglish-grain {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: .16;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.3'/%3E%3C/svg%3E");
+}
+
+.hinglish-topline,
+.hinglish-footer {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  font-family: Inter, sans-serif;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .19em;
+  color: rgba(255,240,246,.65);
+}
+
+.hinglish-hero-type {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  padding: clamp(22px, 4vh, 55px) 0 25px;
+}
+
+.hinglish-its {
+  display: block;
+  margin-left: 4%;
+  color: #ff83c5;
+  font-size: clamp(20px, 3vw, 36px);
+  font-weight: 900;
+  letter-spacing: -.04em;
+}
+
+.hinglish-hero-type h2 {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: max-content;
+  max-width: 100%;
+  margin: 0;
+  font-family: Inter, Arial, sans-serif;
+  font-size: clamp(65px, 13.5vw, 190px);
+  font-weight: 950;
+  letter-spacing: -.09em;
+  line-height: .92;
+  white-space: nowrap;
+  color: #ff8acb;
+  text-shadow:
+    2px 2px 0 #e15a9e,
+    5px 5px 0 #b13d7d,
+    9px 9px 0 #78305c,
+    13px 13px 0 rgba(0,0,0,.35);
+  transform-style: preserve-3d;
+}
+
+.hinglish-devanagari {
+  display: inline-block;
+  margin-right: -.02em;
+  font-family: "Noto Sans Devanagari", sans-serif;
+  font-weight: 900;
+  letter-spacing: -.1em;
+  transform: translateY(-.025em);
+}
+
+.hinglish-iron {
+  display: inline-block;
+}
+
+.hinglish-hero-caption {
+  display: block;
+  margin: 23px 0 0 5%;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .24em;
+  color: rgba(255,240,246,.65);
+}
+
+.hinglish-lyrics-area {
+  position: relative;
+  z-index: 2;
+  width: min(780px, 100%);
+  margin: 0 auto;
+  padding: clamp(18px, 3vw, 30px);
+  border: 1px solid rgba(255,255,255,.13);
+  background: rgba(13,25,17,.42);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 20px 70px rgba(0,0,0,.12);
+}
+
+.hinglish-lyrics-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  color: #ff9ed1;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .2em;
+}
+
+.hinglish-lyrics-list {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.hinglish-lyric-line {
+  font-family: Georgia, serif;
+  font-size: clamp(17px, 2.2vw, 27px);
+  line-height: 1.55;
+  color: rgba(255,240,246,.75);
+  overflow-wrap: anywhere;
+}
+
+.hinglish-lyric-line.is-active {
+  color: #fff4fa;
+}
+
+.hinglish-lyric-text {
+  display: inline;
+}
+
+.hinglish-english-word {
+  display: inline;
+  margin-right: .25em;
+}
+
+.hinglish-translated-word {
+  display: inline-block;
+  margin: 0 .16em;
+  padding: 0 .06em;
+  font-family: "Noto Sans Devanagari", sans-serif;
+  font-size: 1.13em;
+  font-weight: 900;
+  color: #ff8acb;
+  text-shadow: 2px 3px 0 #793356;
+  transform-origin: center bottom;
+}
+
+.hinglish-footer {
+  padding-top: 22px;
+  border-top: 1px solid rgba(255,255,255,.13);
+}
+
+@media (max-width: 700px) {
+  .hinglish-layout {
+    padding: 22px 17px;
+  }
+
+  .hinglish-topline,
+  .hinglish-footer {
+    font-size: 7px;
+    letter-spacing: .12em;
+  }
+
+  .hinglish-hero-type h2 {
+    font-size: clamp(48px, 13vw, 88px);
+    letter-spacing: -.085em;
+  }
+
+  .hinglish-lyrics-area {
+    padding: 16px;
+  }
+
+  .hinglish-lyric-line {
+    font-size: 17px;
+  }
+
+  .hinglish-footer span:nth-child(2) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hinglish-layout *,
+  .hinglish-card-art * {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

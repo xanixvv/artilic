@@ -1,12 +1,12 @@
+
 import {
   useEffect,
   useState,
   createContext,
   useContext,
 } from "react";
+
 import { AnimatePresence, motion } from "framer-motion";
-import { fetchTrackLyrics } from "./lyrics";
-import { controlSpotifyPlayback } from "./spotify";
 
 import {
   ArrowLeft,
@@ -14,45 +14,29 @@ import {
   Play,
   SkipBack,
   SkipForward,
-  Volume2,
   Disc3,
   Sparkles,
   Radio,
   Headphones,
-  Maximize2,
-  ExternalLink,
+  Languages,
 } from "lucide-react";
 
+import { fetchTrackLyrics } from "./lyrics";
+import { controlSpotifyPlayback } from "./spotify";
+
 import "./Experience.css";
+
+/* =========================================
+   SHARED LYRIC DATA
+========================================= */
 
 const LyricsContext = createContext({
   lines: [],
   timedLines: [],
   isSynced: false,
   status: "Connect Spotify and play a track to find its lyrics.",
+  playbackPosition: 0,
 });
-
-const lyrics = [
-  "Somewhere between the light",
-  "and everything we left behind",
-  "I found a little piece of you",
-  "still dancing in the afterglow",
-];
-
-function getArchiveNotes(track) {
-  const title = track?.track || "this song";
-  const artist = track?.artist || "the artist";
-
-  return [
-    `A little world inside "${title}".`,
-    `A sound left behind by ${artist}.`,
-    "Some moments return without warning.",
-    "And some are meant to stay.",
-  ];
-}
-
-const TRACK_DURATION = 228;
-const LYRIC_CYCLE_DURATION = 24;
 
 const details = {
   archive: {
@@ -85,6 +69,11 @@ const details = {
     track: "Unfiltered",
     artist: "Artilic Demo Artist",
   },
+  hinglish: {
+    label: "HINGLISH",
+    track: "Lost in Translation",
+    artist: "Artilic Demo Artist",
+  },
 };
 
 function getTheme(world) {
@@ -95,34 +84,32 @@ function getTheme(world) {
   const themes = {
     "after-hours": "afterhours",
     afterhours: "afterhours",
-    y2k: "y2k",
     archive: "archive",
     vinyl: "vinyl",
+    y2k: "y2k",
     soft: "soft",
     freestyle: "freestyle",
+    hinglish: "hinglish",
   };
 
   return themes[name.toLowerCase()] || "archive";
 }
 
-function getActiveLine(progress) {
-  const elapsed = (progress / 100) * TRACK_DURATION;
-  return Math.floor(
-    (elapsed % LYRIC_CYCLE_DURATION) / 6
-  );
+function getArchiveNotes(track) {
+  const title = track?.track || "this song";
+  const artist = track?.artist || "the artist";
+
+  return [
+    `A little world inside "${title}".`,
+    `A sound left behind by ${artist}.`,
+    "Some moments return without warning.",
+    "And some are meant to stay.",
+  ];
 }
 
-function formatTime(seconds) {
-  const minutes = Math.floor(seconds / 60);
-  const remaining = Math.floor(seconds % 60);
-
-  return `${minutes}:${String(remaining).padStart(2, "0")}`;
-}
-
-/* --------------------------------------------------
-   LYRIC ANIMATION ENGINE
-   Every world gets its own motion personality.
--------------------------------------------------- */
+/* =========================================
+   LYRIC ANIMATION PERSONALITIES
+========================================= */
 
 const wordVariants = {
   archive: {
@@ -188,44 +175,92 @@ const wordVariants = {
       y: 0,
       rotate: 0,
       scale: 1,
-      transition: { duration: 0.55, type: "spring", stiffness: 180 },
+      transition: {
+        duration: 0.55,
+        type: "spring",
+        stiffness: 180,
+      },
     },
     inactive: { opacity: 0.3, scale: 0.88 },
   },
+
+  hinglish: {
+    hidden: { opacity: 0, scale: 0.65, rotate: -7, y: 30 },
+    visible: {
+      opacity: 1,
+      scale: 1,
+      rotate: 0,
+      y: 0,
+      transition: {
+        duration: 0.7,
+        type: "spring",
+        stiffness: 125,
+        damping: 12,
+      },
+    },
+    inactive: { opacity: 0.25, scale: 0.92 },
+  },
 };
+
+/* =========================================
+   SHARED LYRIC COMPONENT
+========================================= */
 
 function LyricLines({
   activeLine,
   className = "",
   theme = "archive",
+  lines: customLines,
+  focus = false,
 }) {
-  const { lines, status, isSynced } = useContext(LyricsContext);
+  const context = useContext(LyricsContext);
 
-  const words = wordVariants[theme] || wordVariants.archive;
+  const lines = customLines || context.lines;
+  const status = context.status;
+  const isSynced = customLines ? false : context.isSynced;
+  const timedLines = customLines ? [] : context.timedLines;
+  const playbackPosition = context.playbackPosition;
+
+  const variants = wordVariants[theme] || wordVariants.archive;
 
   if (!lines.length) {
     return (
       <div className={`experience-lyrics ${className}`}>
-        <p className="lyrics-empty-state">
-          {status}
-        </p>
+        <p className="lyrics-empty-state">{status}</p>
       </div>
     );
   }
 
+  let visible = lines.map((text, index) => ({
+    text,
+    index,
+  }));
+
+  if (focus) {
+    if (isSynced && activeLine >= 0) {
+      visible = visible.filter(
+        ({ index }) => Math.abs(index - activeLine) <= 1
+      );
+    } else {
+      visible = visible.slice(0, 3);
+    }
+  }
+
   return (
     <div className={`experience-lyrics ${className}`}>
-      {lines.map((line, index) => {
-        const active = !isSynced || index === activeLine;
+      {visible.map(({ text, index }) => {
+        const timedLine = timedLines[index];
+
+        const active = isSynced
+          ? index === activeLine
+          : index === 0;
 
         return (
           <motion.p
-            key={`${theme}-${index}`}
-            className={`experience-lyric ${
-              active ? "is-active" : ""
-            }`}
+            key={`${theme}-${index}-${text}`}
+            className={`experience-lyric ${active ? "is-active" : ""}`}
             animate={{
-              opacity: active ? 1 : 0.3,
+              opacity: active ? 1 : isSynced ? 0.3 : 0.72,
               y: active ? 0 : 7,
               scale: active ? 1 : 0.97,
             }}
@@ -250,19 +285,44 @@ function LyricLines({
               }}
               style={{ display: "inline" }}
             >
-              {line.split(" ").map((word, wordIndex) => (
-                <motion.span
-                  key={`${word}-${wordIndex}`}
-                  className="lyric-word"
-                  variants={words}
-                  style={{
-                    display: "inline-block",
-                    marginRight: "0.25em",
-                  }}
-                >
-                  {word}
-                </motion.span>
-              ))}
+              {timedLine?.words?.length
+                ? timedLine.words.map((word, wordIndex) => {
+                    const wordActive =
+                      word.startMs <= playbackPosition;
+
+                    return (
+                      <motion.span
+                        key={`${index}-${wordIndex}`}
+                        className="lyric-word"
+                        variants={variants}
+                        animate={
+                          wordActive || !active
+                            ? "visible"
+                            : "inactive"
+                        }
+                        style={{
+                          display: "inline-block",
+                          marginRight: "0.25em",
+                          opacity: wordActive ? 1 : 0.45,
+                        }}
+                      >
+                        {word.text}
+                      </motion.span>
+                    );
+                  })
+                : text.split(" ").map((word, wordIndex) => (
+                    <motion.span
+                      key={`${word}-${wordIndex}`}
+                      className="lyric-word"
+                      variants={variants}
+                      style={{
+                        display: "inline-block",
+                        marginRight: "0.25em",
+                      }}
+                    >
+                      {word}
+                    </motion.span>
+                  ))}
             </motion.span>
 
             {theme === "y2k" && active && (
@@ -274,12 +334,9 @@ function LyricLines({
                   opacity: [0, 0.8, 0, 0.5, 0],
                   x: [-4, 4, -2, 3, 0],
                 }}
-                transition={{
-                  duration: 0.45,
-                  ease: "linear",
-                }}
+                transition={{ duration: 0.45, ease: "linear" }}
               >
-                {line}
+                {text}
               </motion.span>
             )}
           </motion.p>
@@ -289,10 +346,13 @@ function LyricLines({
   );
 }
 
-/* 01 — THE ARCHIVE */
+/* =========================================
+   01 — THE ARCHIVE
+========================================= */
 
 function ArchiveExperience({ activeLine, track }) {
   const archiveNotes = getArchiveNotes(track);
+
   return (
     <div className="world-layout archive-layout">
       <div className="archive-topline">
@@ -321,8 +381,8 @@ function ArchiveExperience({ activeLine, track }) {
           transition={{ duration: 1 }}
         >
           <span className="archive-paper-label">
-  ORIGINAL TRACK NOTES / VOL. 001
-</span>
+            ORIGINAL TRACK NOTES / VOL. 001
+          </span>
 
           <h2>
             SOME<br />
@@ -333,11 +393,11 @@ function ArchiveExperience({ activeLine, track }) {
           <div className="archive-paper-rule" />
 
           <LyricLines
-  activeLine={activeLine}
-  className="archive-lyrics"
-  theme="archive"
-  lines={archiveNotes}
-/>
+            activeLine={activeLine}
+            className="archive-lyrics"
+            theme="archive"
+            lines={archiveNotes}
+          />
 
           <span className="archive-paper-footer">
             FILE 001 — STILL HERE
@@ -365,7 +425,9 @@ function ArchiveExperience({ activeLine, track }) {
   );
 }
 
-/* 02 — VINYL ROOM */
+/* =========================================
+   02 — VINYL ROOM
+========================================= */
 
 function VinylExperience({ activeLine }) {
   return (
@@ -410,6 +472,7 @@ function VinylExperience({ activeLine }) {
 
           <div className="vinyl-sleeve-lyrics">
             <span>NOW PLAYING / LYRICS</span>
+
             <LyricLines
               activeLine={activeLine}
               className="vinyl-lyrics"
@@ -432,7 +495,9 @@ function VinylExperience({ activeLine }) {
   );
 }
 
-/* 03 — AFTER HOURS */
+/* =========================================
+   03 — AFTER HOURS
+========================================= */
 
 function AfterHoursExperience({ activeLine }) {
   return (
@@ -480,6 +545,7 @@ function AfterHoursExperience({ activeLine }) {
             activeLine={activeLine}
             className="afterhours-lyrics"
             theme="afterhours"
+            focus
           />
         </div>
       </div>
@@ -492,7 +558,9 @@ function AfterHoursExperience({ activeLine }) {
   );
 }
 
-/* 04 — Y2K FREQUENCY */
+/* =========================================
+   04 — Y2K FREQUENCY
+========================================= */
 
 function Y2KExperience({ activeLine }) {
   return (
@@ -578,7 +646,9 @@ function Y2KExperience({ activeLine }) {
   );
 }
 
-/* 05 — SOFT FOCUS */
+/* =========================================
+   05 — SOFT FOCUS
+========================================= */
 
 function SoftExperience({ activeLine }) {
   return (
@@ -595,10 +665,7 @@ function SoftExperience({ activeLine }) {
       <div className="soft-center">
         <motion.div
           className="soft-floating-orb"
-          animate={{
-            y: [0, -20, 0],
-            scale: [1, 1.06, 1],
-          }}
+          animate={{ y: [0, -20, 0], scale: [1, 1.06, 1] }}
           transition={{
             duration: 9,
             repeat: Infinity,
@@ -642,14 +709,20 @@ function SoftExperience({ activeLine }) {
   );
 }
 
-/* 06 — FREESTYLE */
+/* =========================================
+   06 — FREESTYLE
+========================================= */
 
 function FreestyleExperience({ activeLine }) {
+  const { lines } = useContext(LyricsContext);
+
   const positions = [
     { left: "7%", top: "18%", rotate: -8 },
     { left: "48%", top: "33%", rotate: 3 },
     { left: "17%", top: "63%", rotate: 5 },
     { left: "55%", top: "72%", rotate: -4 },
+    { left: "72%", top: "16%", rotate: 7 },
+    { left: "38%", top: "78%", rotate: -6 },
   ];
 
   return (
@@ -662,10 +735,7 @@ function FreestyleExperience({ activeLine }) {
       <div className="freestyle-canvas">
         <motion.div
           className="freestyle-big-type"
-          animate={{
-            rotate: [-4, -2, -4],
-            scale: [1, 1.025, 1],
-          }}
+          animate={{ rotate: [-4, -2, -4], scale: [1, 1.025, 1] }}
           transition={{ duration: 7, repeat: Infinity }}
         >
           FEEL<br />
@@ -676,38 +746,28 @@ function FreestyleExperience({ activeLine }) {
         <motion.div
           className="freestyle-shape freestyle-shape-a"
           animate={{ rotate: 360, x: [0, 18, 0] }}
-          transition={{
-            duration: 18,
-            repeat: Infinity,
-            ease: "linear",
-          }}
+          transition={{ duration: 18, repeat: Infinity, ease: "linear" }}
         />
 
         <motion.div
           className="freestyle-shape freestyle-shape-b"
           animate={{ rotate: -360, y: [0, -15, 0] }}
-          transition={{
-            duration: 14,
-            repeat: Infinity,
-            ease: "linear",
-          }}
+          transition={{ duration: 14, repeat: Infinity, ease: "linear" }}
         />
 
         <div className="freestyle-lyric-field">
-          {useContext(LyricsContext).lines.map((line, index) => {
+          {lines.map((line, index) => {
+            const position = positions[index % positions.length];
             const active = index === activeLine;
 
             return (
               <motion.div
-                key={line}
-                className={`freestyle-lyric ${
-                  active ? "is-active" : ""
-                }`}
+                key={`${index}-${line}`}
+                className={`freestyle-lyric ${active ? "is-active" : ""}`}
                 style={{
-                    left: positions[index % positions.length].left,
-                    top: positions[index % positions.length].top,
-                    rotate: positions[index % positions.length].rotate,
-                    }}
+                  left: position.left,
+                  top: position.top,
+                }}
                 animate={
                   active
                     ? {
@@ -715,15 +775,16 @@ function FreestyleExperience({ activeLine }) {
                         scale: [0.75, 1.12, 1],
                         y: [-20, 0],
                         rotate: [
-                          positions[index].rotate - 8,
-                          positions[index].rotate + 4,
-                          positions[index].rotate,
+                          position.rotate - 8,
+                          position.rotate + 4,
+                          position.rotate,
                         ],
                       }
                     : {
                         opacity: 0.25,
                         scale: 0.88,
                         y: 0,
+                        rotate: position.rotate,
                       }
                 }
                 transition={{
@@ -740,7 +801,7 @@ function FreestyleExperience({ activeLine }) {
                       opacity: active ? 1 : 0.7,
                       y: 0,
                       rotate: active
-                        ? (wordIndex % 2 === 0 ? -2 : 2)
+                        ? wordIndex % 2 === 0 ? -2 : 2
                         : 0,
                     }}
                     transition={{
@@ -769,17 +830,203 @@ function FreestyleExperience({ activeLine }) {
   );
 }
 
-/* WORLD SELECTOR */
+/* =========================================
+   07 — HINGLISH
+========================================= */
+
+// This is a small visual vocabulary, not an automatic
+// translation of the complete song.
+
+const hindiWordMap = {
+  love: "प्यार",
+  loved: "प्यार",
+  heart: "दिल",
+  hearts: "दिल",
+  night: "रात",
+  nights: "रातें",
+  dream: "ख़्वाब",
+  dreams: "ख़्वाब",
+  memory: "याद",
+  memories: "यादें",
+  remember: "याद",
+  eyes: "आँखें",
+  eye: "आँख",
+  soul: "रूह",
+  life: "ज़िंदगी",
+  world: "दुनिया",
+  world: "दुनिया",
+  forever: "हमेशा",
+  alone: "अकेला",
+  together: "साथ",
+  moon: "चाँद",
+  stars: "सितारे",
+  rain: "बारिश",
+  tears: "आँसू",
+  smile: "मुस्कान",
+  smile: "मुस्कान",
+  beautiful: "ख़ूबसूरत",
+  beautiful: "ख़ूबसूरत",
+  feeling: " एहसास",
+  feelings: "एहसास",
+  home: "घर",
+  stay: "रुकना",
+  lost: "खोया",
+  time: "वक़्त",
+};
+
+function HinglishLyric({ line, lineIndex, active }) {
+  const tokens = line.split(/(\s+)/);
+
+  // Only replace a maximum of two words per line.
+  let replacements = 0;
+
+  return (
+    <span className="hinglish-lyric-text">
+      {tokens.map((token, index) => {
+        if (!token.trim()) return token;
+
+        const clean = token.toLowerCase().replace(/[^a-z']/g, "");
+        const hindi = hindiWordMap[clean];
+
+        if (hindi && replacements < 2) {
+          replacements += 1;
+
+          return (
+            <motion.span
+              key={`${lineIndex}-${index}`}
+              className="hinglish-translated-word"
+              initial={{ opacity: 0, y: 18, rotateX: -45 }}
+              animate={{
+                opacity: 1,
+                y: 0,
+                rotateX: 0,
+                scale: active ? 1.04 : 1,
+              }}
+              transition={{
+                delay: index * 0.055,
+                duration: 0.55,
+                type: "spring",
+                stiffness: 120,
+              }}
+              title={`${token} → ${hindi.trim()}`}
+            >
+              {hindi.trim()}
+            </motion.span>
+          );
+        }
+
+        return (
+          <motion.span
+            key={`${lineIndex}-${index}`}
+            className="hinglish-english-word"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: index * 0.035, duration: 0.35 }}
+          >
+            {token}
+          </motion.span>
+        );
+      })}
+    </span>
+  );
+}
+
+function HinglishExperience({ activeLine }) {
+  const { lines, status, isSynced } = useContext(LyricsContext);
+
+  const selectedLines = isSynced && activeLine >= 0
+    ? lines
+        .map((text, index) => ({ text, index }))
+        .filter(({ index }) => Math.abs(index - activeLine) <= 2)
+    : lines.slice(0, 5).map((text, index) => ({ text, index }));
+
+  return (
+    <div className="world-layout hinglish-layout">
+      <div className="hinglish-grain" />
+      <div className="hinglish-topline">
+        <span>ARTILIC TYPE EXPERIMENT / 007</span>
+        <span>ENGLISH × हिंदी</span>
+      </div>
+
+      <div className="hinglish-hero-type">
+        <span className="hinglish-its">IT'S</span>
+
+        <motion.h2
+          initial={{ opacity: 0, y: 70, rotateX: -35 }}
+          animate={{ opacity: 1, y: 0, rotateX: 0 }}
+          transition={{
+            duration: 1,
+            type: "spring",
+            stiffness: 80,
+          }}
+        >
+          <span className="hinglish-devanagari">आ</span>
+          <span className="hinglish-iron">IRONIC</span>
+        </motion.h2>
+
+        <span className="hinglish-hero-caption">
+          SOME THINGS JUST HIT DIFFERENT.
+        </span>
+      </div>
+
+      <div className="hinglish-lyrics-area">
+        <div className="hinglish-lyrics-heading">
+          <span>WORDS IN TWO WORLDS</span>
+          <Languages size={17} />
+        </div>
+
+        {selectedLines.length ? (
+          <div className="hinglish-lyrics-list">
+            {selectedLines.map(({ text, index }) => (
+              <motion.div
+                key={`${index}-${text}`}
+                className={`hinglish-lyric-line ${
+                  index === activeLine ? "is-active" : ""
+                }`}
+                initial={{ opacity: 0, x: -35 }}
+                animate={{
+                  opacity: isSynced
+                    ? index === activeLine ? 1 : 0.36
+                    : 1,
+                  x: 0,
+                }}
+                transition={{ duration: 0.65, delay: 0.06 }}
+              >
+                <HinglishLyric
+                  line={text}
+                  lineIndex={index}
+                  active={index === activeLine}
+                />
+              </motion.div>
+            ))}
+          </div>
+        ) : (
+          <p className="lyrics-empty-state">{status}</p>
+        )}
+      </div>
+
+      <div className="hinglish-footer">
+        <span>NOT A TRANSLATION.</span>
+        <span>A DIFFERENT WAY TO FEEL THE WORDS.</span>
+        <span>००७ / ARTILIC</span>
+      </div>
+    </div>
+  );
+}
+
+/* =========================================
+   WORLD SELECTOR
+========================================= */
 
 function ExperienceContent({ theme, activeLine, track }) {
   switch (theme) {
     case "archive":
-        return (
-            <ArchiveExperience
-            activeLine={activeLine}
-            track={track}
-            />
-        );
+      return (
+        <ArchiveExperience
+          activeLine={activeLine}
+          track={track}
+        />
+      );
 
     case "vinyl":
       return <VinylExperience activeLine={activeLine} />;
@@ -796,94 +1043,105 @@ function ExperienceContent({ theme, activeLine, track }) {
     case "freestyle":
       return <FreestyleExperience activeLine={activeLine} />;
 
+    case "hinglish":
+      return <HinglishExperience activeLine={activeLine} />;
+
     default:
-      return <ArchiveExperience activeLine={activeLine} />;
+      return (
+        <ArchiveExperience
+          activeLine={activeLine}
+          track={track}
+        />
+      );
   }
 }
 
-
-/* MAIN EXPERIENCE */
+/* =========================================
+   MAIN EXPERIENCE
+========================================= */
 
 export default function Experience({
   spotifyConnected,
   spotifyTrack,
   onDisconnectSpotify,
 }) {
-const [activeWorld, setActiveWorld] = useState(null);
-const [activeLine, setActiveLine] = useState(0);
+  const [activeWorld, setActiveWorld] = useState(null);
+  const [activeLine, setActiveLine] = useState(-1);
 
-const [lyricsLines, setLyricsLines] = useState([]);
-const [timedLyrics, setTimedLyrics] = useState([]);
-const [lyricsSynced, setLyricsSynced] = useState(false);
+  const [lyricsLines, setLyricsLines] = useState([]);
+  const [timedLyrics, setTimedLyrics] = useState([]);
+  const [lyricsSynced, setLyricsSynced] = useState(false);
 
-const [lyricsStatus, setLyricsStatus] = useState(
-  "Connect Spotify and play a track to find its lyrics."
-);
+  const [lyricsStatus, setLyricsStatus] = useState(
+    "Connect Spotify and play a track to find its lyrics."
+  );
 
-const [playbackPosition, setPlaybackPosition] = useState(0);
-const [playbackBusy, setPlaybackBusy] = useState(false);
-const [playbackOverride, setPlaybackOverride] = useState(null);
-const [playbackError, setPlaybackError] = useState("");
+  const [playbackPosition, setPlaybackPosition] = useState(0);
+  const [playbackBusy, setPlaybackBusy] = useState(false);
+  const [playbackOverride, setPlaybackOverride] = useState(null);
+  const [playbackError, setPlaybackError] = useState("");
 
-const theme = getTheme(activeWorld);
-const fallbackTrack = details[theme] || details.archive;
+  const theme = getTheme(activeWorld);
+  const fallbackTrack = details[theme] || details.archive;
 
-useEffect(() => {
-  if (!spotifyConnected || !spotifyTrack?.name) {
-    setLyricsLines([]);
-    setTimedLyrics([]);
-    setLyricsSynced(false);
-    setLyricsStatus(
-      "Connect Spotify and play a track to find its lyrics."
-    );
-    return;
-  }
-
-  const controller = new AbortController();
-
-  async function loadLyrics() {
-    setLyricsLines([]);
-    setTimedLyrics([]);
-    setLyricsSynced(false);
-    setLyricsStatus("Searching for matching lyrics...");
-    setActiveLine(-1);
-
-    try {
-      const result = await fetchTrackLyrics(
-        spotifyTrack,
-        controller.signal
+  // Fetch lyrics whenever the actual Spotify track changes.
+  useEffect(() => {
+    if (!spotifyConnected || !spotifyTrack?.name) {
+      setLyricsLines([]);
+      setTimedLyrics([]);
+      setLyricsSynced(false);
+      setLyricsStatus(
+        "Connect Spotify and play a track to find its lyrics."
       );
+      return;
+    }
 
-      if (controller.signal.aborted) return;
+    const controller = new AbortController();
 
-      setLyricsLines(result.lines || []);
-      setTimedLyrics(result.timedLines || []);
-      setLyricsSynced(Boolean(result.isSynced));
-      setLyricsStatus(result.status);
-    } catch (error) {
-      if (error.name !== "AbortError") {
-        console.error("Lyrics loading error:", error);
-        setLyricsStatus("Couldn't load lyrics.");
+    async function loadLyrics() {
+      setLyricsLines([]);
+      setTimedLyrics([]);
+      setLyricsSynced(false);
+      setLyricsStatus("Searching for matching lyrics...");
+      setActiveLine(-1);
+
+      try {
+        const result = await fetchTrackLyrics(
+          spotifyTrack,
+          controller.signal
+        );
+
+        if (controller.signal.aborted) return;
+
+        setLyricsLines(result.lines || []);
+        setTimedLyrics(result.timedLines || []);
+        setLyricsSynced(Boolean(result.isSynced));
+        setLyricsStatus(result.status || "Lyrics loaded.");
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          console.error("Lyrics loading error:", error);
+          setLyricsStatus("Couldn't load lyrics.");
+        }
       }
     }
-  }
 
-  loadLyrics();
+    loadLyrics();
 
-  return () => controller.abort();
-}, [
-  spotifyConnected,
-  spotifyTrack?.id,
-  spotifyTrack?.name,
-  spotifyTrack?.artists,
-  spotifyTrack?.album,
-  spotifyTrack?.duration_ms,
-]);
+    return () => controller.abort();
+  }, [
+    spotifyConnected,
+    spotifyTrack?.id,
+    spotifyTrack?.name,
+    spotifyTrack?.artists,
+    spotifyTrack?.album,
+    spotifyTrack?.duration_ms,
+  ]);
 
+  // Listen for world-card clicks.
   useEffect(() => {
     const openExperience = (event) => {
       setActiveWorld(event.detail);
-      setActiveLine(0);
+      setActiveLine(-1);
     };
 
     window.addEventListener("artilic:open-world", openExperience);
@@ -893,66 +1151,65 @@ useEffect(() => {
     };
   }, []);
 
-  // Estimate the current playback position between Spotify updates.
-useEffect(() => {
-  if (!spotifyTrack) {
-    setPlaybackPosition(0);
-    return;
-  }
-
-  const startingPosition = spotifyTrack.progress_ms || 0;
-  const startedAt = Date.now();
-
-  setPlaybackPosition(startingPosition);
-
-  const timer = window.setInterval(() => {
-    const elapsed = spotifyTrack.is_playing
-      ? Date.now() - startedAt
-      : 0;
-
-    setPlaybackPosition(
-      Math.min(
-        spotifyTrack.duration_ms || Infinity,
-        startingPosition + elapsed
-      )
-    );
-  }, 100);
-
-  return () => window.clearInterval(timer);
-}, [
-  spotifyTrack?.id,
-  spotifyTrack?.progress_ms,
-  spotifyTrack?.is_playing,
-  spotifyTrack?.duration_ms,
-]);
-
-// Select the lyric whose actual timestamp matches playback.
-useEffect(() => {
-  if (!lyricsSynced || !timedLyrics.length) {
-    setActiveLine(-1);
-    return;
-  }
-
-  let currentIndex = -1;
-
-  for (let i = 0; i < timedLyrics.length; i++) {
-    if (timedLyrics[i].timeMs <= playbackPosition) {
-      currentIndex = i;
-    } else {
-      break;
+  // Estimate playback between Spotify's five-second snapshots.
+  useEffect(() => {
+    if (!spotifyTrack) {
+      setPlaybackPosition(0);
+      return;
     }
-  }
 
-  setActiveLine(currentIndex);
-}, [playbackPosition, timedLyrics, lyricsSynced]);
+    const startingPosition = spotifyTrack.progress_ms || 0;
+    const startedAt = Date.now();
 
+    setPlaybackPosition(startingPosition);
+
+    const timer = window.setInterval(() => {
+      const elapsed = spotifyTrack.is_playing
+        ? Date.now() - startedAt
+        : 0;
+
+      setPlaybackPosition(
+        Math.min(
+          spotifyTrack.duration_ms || Infinity,
+          startingPosition + elapsed
+        )
+      );
+    }, 100);
+
+    return () => window.clearInterval(timer);
+  }, [
+    spotifyTrack?.id,
+    spotifyTrack?.progress_ms,
+    spotifyTrack?.is_playing,
+    spotifyTrack?.duration_ms,
+  ]);
+
+  // Select the active lyric using its real timestamp.
+  useEffect(() => {
+    if (!lyricsSynced || !timedLyrics.length) {
+      setActiveLine(-1);
+      return;
+    }
+
+    let currentIndex = -1;
+
+    for (let i = 0; i < timedLyrics.length; i++) {
+      if (timedLyrics[i].timeMs <= playbackPosition) {
+        currentIndex = i;
+      } else {
+        break;
+      }
+    }
+
+    setActiveLine(currentIndex);
+  }, [playbackPosition, timedLyrics, lyricsSynced]);
+
+  // Escape closes the experience.
   useEffect(() => {
     if (!activeWorld) return;
 
     const handleKey = (event) => {
-      if (event.key === "Escape") {
-        setActiveWorld(null);
-      }
+      if (event.key === "Escape") setActiveWorld(null);
     };
 
     window.addEventListener("keydown", handleKey);
@@ -960,9 +1217,7 @@ useEffect(() => {
     return () => window.removeEventListener("keydown", handleKey);
   }, [activeWorld]);
 
-  const closeExperience = () => {
-    setActiveWorld(null);
-  };
+  const closeExperience = () => setActiveWorld(null);
 
   const currentTrack = spotifyTrack
     ? {
@@ -979,7 +1234,7 @@ useEffect(() => {
       };
 
   const duration = spotifyTrack?.duration_ms || 0;
-  const position = spotifyTrack?.progress_ms || 0;
+  const position = playbackPosition;
 
   const progress = duration
     ? Math.min((position / duration) * 100, 100)
@@ -994,34 +1249,33 @@ useEffect(() => {
   };
 
   const displayedPlaying =
-  playbackOverride ?? Boolean(spotifyTrack?.is_playing);
+    playbackOverride ?? Boolean(spotifyTrack?.is_playing);
 
-useEffect(() => {
-  setPlaybackOverride(null);
-}, [spotifyTrack?.is_playing, spotifyTrack?.id]);
-
-const togglePlayback = async () => {
-  if (!spotifyConnected || !spotifyTrack || playbackBusy) return;
-
-  const nextPlaying = !displayedPlaying;
-
-  // Update the button immediately instead of waiting for Spotify.
-  setPlaybackOverride(nextPlaying);
-  setPlaybackBusy(true);
-  setPlaybackError("");
-
-  try {
-    await controlSpotifyPlayback(
-      nextPlaying ? "play" : "pause"
-    );
-  } catch (error) {
+  useEffect(() => {
     setPlaybackOverride(null);
-    setPlaybackError(error.message);
-    console.error("Playback control error:", error);
-  } finally {
-    setPlaybackBusy(false);
-  }
-};
+  }, [spotifyTrack?.is_playing, spotifyTrack?.id]);
+
+  const togglePlayback = async () => {
+    if (!spotifyConnected || !spotifyTrack || playbackBusy) return;
+
+    const nextPlaying = !displayedPlaying;
+
+    setPlaybackOverride(nextPlaying);
+    setPlaybackBusy(true);
+    setPlaybackError("");
+
+    try {
+      await controlSpotifyPlayback(
+        nextPlaying ? "play" : "pause"
+      );
+    } catch (error) {
+      setPlaybackOverride(null);
+      setPlaybackError(error.message);
+      console.error("Playback control error:", error);
+    } finally {
+      setPlaybackBusy(false);
+    }
+  };
 
   return (
     <AnimatePresence>
@@ -1073,18 +1327,20 @@ const togglePlayback = async () => {
                 style={{ width: "100%", height: "100%" }}
               >
                 <LyricsContext.Provider
-  value={{
-    lines: lyricsLines,
-    timedLines: timedLyrics,
-    isSynced: lyricsSynced,
-    status: lyricsStatus,
-  }}
->
-  <ExperienceContent
-    theme={theme}
-    activeLine={activeLine}
-  />
-</LyricsContext.Provider>
+                  value={{
+                    lines: lyricsLines,
+                    timedLines: timedLyrics,
+                    isSynced: lyricsSynced,
+                    status: lyricsStatus,
+                    playbackPosition,
+                  }}
+                >
+                  <ExperienceContent
+                    theme={theme}
+                    activeLine={activeLine}
+                    track={currentTrack}
+                  />
+                </LyricsContext.Provider>
               </motion.div>
             </AnimatePresence>
           </main>
@@ -1117,30 +1373,30 @@ const togglePlayback = async () => {
                 <button
                   aria-label="Previous track"
                   disabled
-                  title="Playback controls are not enabled yet"
+                  title="Previous track is not available here"
                 >
                   <SkipBack size={17} />
                 </button>
 
                 <button
-  className="player-play"
-  aria-label={displayedPlaying ? "Pause track" : "Play track"}
-  disabled={!spotifyConnected || !spotifyTrack || playbackBusy}
-  onClick={togglePlayback}
-  title={
-    playbackError ||
-    (displayedPlaying ? "Pause track" : "Play track")
-  }
->
-  {displayedPlaying
-    ? <Pause size={17} />
-    : <Play size={17} />}
-</button>
+                  className="player-play"
+                  aria-label={displayedPlaying ? "Pause track" : "Play track"}
+                  disabled={!spotifyConnected || !spotifyTrack || playbackBusy}
+                  onClick={togglePlayback}
+                  title={
+                    playbackError ||
+                    (displayedPlaying ? "Pause track" : "Play track")
+                  }
+                >
+                  {displayedPlaying
+                    ? <Pause size={17} />
+                    : <Play size={17} />}
+                </button>
 
                 <button
                   aria-label="Next track"
                   disabled
-                  title="Playback controls are not enabled yet"
+                  title="Next track is not available here"
                 >
                   <SkipForward size={17} />
                 </button>
@@ -1171,9 +1427,7 @@ const togglePlayback = async () => {
               <span className="spotify-playback-status">
                 {spotifyConnected
                   ? spotifyTrack
-                    ? spotifyTrack.is_playing
-                      ? "PLAYING"
-                      : "PAUSED"
+                    ? displayedPlaying ? "PLAYING" : "PAUSED"
                     : "NO ACTIVE TRACK"
                   : "DEMO MODE"}
               </span>
