@@ -5,8 +5,9 @@ import {
   createContext,
   useContext,
 } from "react";
-
 import { AnimatePresence, motion } from "framer-motion";
+import { fetchTrackLyrics } from "./lyrics";
+import { controlSpotifyPlayback } from "./spotify";
 
 import {
   ArrowLeft,
@@ -14,29 +15,45 @@ import {
   Play,
   SkipBack,
   SkipForward,
+  Volume2,
   Disc3,
   Sparkles,
   Radio,
   Headphones,
-  Languages,
+  Maximize2,
+  ExternalLink,
 } from "lucide-react";
 
-import { fetchTrackLyrics } from "./lyrics";
-import { controlSpotifyPlayback } from "./spotify";
-
 import "./Experience.css";
-
-/* =========================================
-   SHARED LYRIC DATA
-========================================= */
 
 const LyricsContext = createContext({
   lines: [],
   timedLines: [],
   isSynced: false,
   status: "Connect Spotify and play a track to find its lyrics.",
-  playbackPosition: 0,
 });
+
+const lyrics = [
+  "Somewhere between the light",
+  "and everything we left behind",
+  "I found a little piece of you",
+  "still dancing in the afterglow",
+];
+
+function getArchiveNotes(track) {
+  const title = track?.track || "this song";
+  const artist = track?.artist || "the artist";
+
+  return [
+    `A little world inside "${title}".`,
+    `A sound left behind by ${artist}.`,
+    "Some moments return without warning.",
+    "And some are meant to stay.",
+  ];
+}
+
+const TRACK_DURATION = 228;
+const LYRIC_CYCLE_DURATION = 24;
 
 const details = {
   archive: {
@@ -69,11 +86,6 @@ const details = {
     track: "Unfiltered",
     artist: "Artilic Demo Artist",
   },
-  hinglish: {
-    label: "HINGLISH",
-    track: "Lost in Translation",
-    artist: "Artilic Demo Artist",
-  },
 };
 
 function getTheme(world) {
@@ -84,32 +96,34 @@ function getTheme(world) {
   const themes = {
     "after-hours": "afterhours",
     afterhours: "afterhours",
+    y2k: "y2k",
     archive: "archive",
     vinyl: "vinyl",
-    y2k: "y2k",
     soft: "soft",
     freestyle: "freestyle",
-    hinglish: "hinglish",
   };
 
   return themes[name.toLowerCase()] || "archive";
 }
 
-function getArchiveNotes(track) {
-  const title = track?.track || "this song";
-  const artist = track?.artist || "the artist";
-
-  return [
-    `A little world inside "${title}".`,
-    `A sound left behind by ${artist}.`,
-    "Some moments return without warning.",
-    "And some are meant to stay.",
-  ];
+function getActiveLine(progress) {
+  const elapsed = (progress / 100) * TRACK_DURATION;
+  return Math.floor(
+    (elapsed % LYRIC_CYCLE_DURATION) / 6
+  );
 }
 
-/* =========================================
-   LYRIC ANIMATION PERSONALITIES
-========================================= */
+function formatTime(seconds) {
+  const minutes = Math.floor(seconds / 60);
+  const remaining = Math.floor(seconds % 60);
+
+  return `${minutes}:${String(remaining).padStart(2, "0")}`;
+}
+
+/* --------------------------------------------------
+   LYRIC ANIMATION ENGINE
+   Every world gets its own motion personality.
+-------------------------------------------------- */
 
 const wordVariants = {
   archive: {
@@ -175,93 +189,60 @@ const wordVariants = {
       y: 0,
       rotate: 0,
       scale: 1,
-      transition: {
-        duration: 0.55,
-        type: "spring",
-        stiffness: 180,
-      },
+      transition: { duration: 0.55, type: "spring", stiffness: 180 },
     },
     inactive: { opacity: 0.3, scale: 0.88 },
   },
-
-  hinglish: {
-    hidden: { opacity: 0, scale: 0.65, rotate: -7, y: 30 },
-    visible: {
-      opacity: 1,
-      scale: 1,
-      rotate: 0,
-      y: 0,
-      transition: {
-        duration: 0.7,
-        type: "spring",
-        stiffness: 125,
-        damping: 12,
-      },
-    },
-    inactive: { opacity: 0.25, scale: 0.92 },
-  },
 };
-
-/* =========================================
-   SHARED LYRIC COMPONENT
-========================================= */
-
 
 function LyricLines({
   activeLine,
   className = "",
   theme = "archive",
-  mode = "all",
+  lines: suppliedLines,
 }) {
-  const { lines, status, isSynced } = useContext(LyricsContext);
+  const {
+    lines: contextLines,
+    status,
+    isSynced,
+  } = useContext(LyricsContext);
 
+  const lines = suppliedLines ?? contextLines;
   const words = wordVariants[theme] || wordVariants.archive;
 
   if (!lines.length) {
     return (
       <div className={`experience-lyrics ${className}`}>
-        <p className="lyrics-empty-state">{status}</p>
+        <p className="lyrics-empty-state">
+          {status || "Waiting for lyrics..."}
+        </p>
       </div>
     );
   }
 
-  // After Hours uses a small, cinematic lyric window.
-  const safeActive = Math.max(0, activeLine);
-  const visibleLines =
-    mode === "focus"
-      ? lines
-          .map((line, index) => ({ line, index }))
-          .filter(({ index }) => Math.abs(index - safeActive) <= 1)
-      : lines.map((line, index) => ({ line, index }));
-
   return (
-    <div
-      className={`experience-lyrics ${className} lyrics-${theme} ${
-        mode === "focus" ? "lyrics-focus" : "lyrics-scroll"
-      }`}
-      data-theme={theme}
-    >
-      {visibleLines.map(({ line, index }) => {
-        const active = index === safeActive;
+    <div className={`experience-lyrics ${className}`}>
+      {lines.map((line, index) => {
+        const active = !isSynced || index === activeLine;
 
         return (
           <motion.p
             key={`${theme}-${index}`}
             className={`experience-lyric ${
-              active ? "is-active" : "is-inactive"
+              active ? "is-active" : ""
             }`}
             animate={{
-              opacity: active ? 1 : mode === "focus" ? 0.25 : 0.55,
-              y: active ? 0 : 5,
+              opacity: active ? 1 : 0.3,
+              y: active ? 0 : 7,
               scale: active ? 1 : 0.97,
             }}
-            transition={{ duration: 0.45 }}
+            transition={{ duration: 0.5 }}
             aria-current={active ? "true" : undefined}
           >
             <motion.span
               className="lyric-word-container"
               initial="hidden"
-              animate="visible"
+              animate={active ? "visible" : "inactive"}
               variants={{
                 visible: {
                   transition: {
@@ -270,12 +251,15 @@ function LyricLines({
                     delayChildren: 0.04,
                   },
                 },
+                inactive: {
+                  transition: { duration: 0.2 },
+                },
               }}
               style={{ display: "inline" }}
             >
               {line.split(" ").map((word, wordIndex) => (
                 <motion.span
-                  key={`${index}-${wordIndex}`}
+                  key={`${word}-${wordIndex}`}
                   className="lyric-word"
                   variants={words}
                   style={{
@@ -297,7 +281,10 @@ function LyricLines({
                   opacity: [0, 0.8, 0, 0.5, 0],
                   x: [-4, 4, -2, 3, 0],
                 }}
-                transition={{ duration: 0.45 }}
+                transition={{
+                  duration: 0.45,
+                  ease: "linear",
+                }}
               >
                 {line}
               </motion.span>
@@ -309,12 +296,10 @@ function LyricLines({
   );
 }
 
-
-/* =========================================
-   01 — THE ARCHIVE
-========================================= */
+/* 01 — THE ARCHIVE */
 
 function ArchiveExperience({ activeLine, track }) {
+  const archiveNotes = getArchiveNotes(track);
 
   return (
     <div className="world-layout archive-layout">
@@ -359,7 +344,8 @@ function ArchiveExperience({ activeLine, track }) {
             activeLine={activeLine}
             className="archive-lyrics"
             theme="archive"
-            />
+            lines={archiveNotes}
+          />
 
           <span className="archive-paper-footer">
             FILE 001 — STILL HERE
@@ -387,9 +373,7 @@ function ArchiveExperience({ activeLine, track }) {
   );
 }
 
-/* =========================================
-   02 — VINYL ROOM
-========================================= */
+/* 02 — VINYL ROOM */
 
 function VinylExperience({ activeLine }) {
   return (
@@ -434,7 +418,6 @@ function VinylExperience({ activeLine }) {
 
           <div className="vinyl-sleeve-lyrics">
             <span>NOW PLAYING / LYRICS</span>
-
             <LyricLines
               activeLine={activeLine}
               className="vinyl-lyrics"
@@ -457,9 +440,7 @@ function VinylExperience({ activeLine }) {
   );
 }
 
-/* =========================================
-   03 — AFTER HOURS
-========================================= */
+/* 03 — AFTER HOURS */
 
 function AfterHoursExperience({ activeLine }) {
   return (
@@ -507,8 +488,7 @@ function AfterHoursExperience({ activeLine }) {
             activeLine={activeLine}
             className="afterhours-lyrics"
             theme="afterhours"
-            mode="focus"
-            />
+          />
         </div>
       </div>
 
@@ -520,9 +500,7 @@ function AfterHoursExperience({ activeLine }) {
   );
 }
 
-/* =========================================
-   04 — Y2K FREQUENCY
-========================================= */
+/* 04 — Y2K FREQUENCY */
 
 function Y2KExperience({ activeLine }) {
   return (
@@ -608,9 +586,7 @@ function Y2KExperience({ activeLine }) {
   );
 }
 
-/* =========================================
-   05 — SOFT FOCUS
-========================================= */
+/* 05 — SOFT FOCUS */
 
 function SoftExperience({ activeLine }) {
   return (
@@ -627,7 +603,10 @@ function SoftExperience({ activeLine }) {
       <div className="soft-center">
         <motion.div
           className="soft-floating-orb"
-          animate={{ y: [0, -20, 0], scale: [1, 1.06, 1] }}
+          animate={{
+            y: [0, -20, 0],
+            scale: [1, 1.06, 1],
+          }}
           transition={{
             duration: 9,
             repeat: Infinity,
@@ -671,25 +650,15 @@ function SoftExperience({ activeLine }) {
   );
 }
 
-/* =========================================
-   06 — FREESTYLE
-========================================= */
-
+/* 06 — FREESTYLE */
 
 function FreestyleExperience({ activeLine }) {
-  const { lines } = useContext(LyricsContext);
-
   const positions = [
-    { left: "5%", top: "16%", rotate: -7 },
-    { left: "48%", top: "27%", rotate: 4 },
-    { left: "15%", top: "61%", rotate: 5 },
-    { left: "57%", top: "70%", rotate: -4 },
+    { left: "7%", top: "18%", rotate: -8 },
+    { left: "48%", top: "33%", rotate: 3 },
+    { left: "17%", top: "63%", rotate: 5 },
+    { left: "55%", top: "72%", rotate: -4 },
   ];
-
-  const safeActive = Math.max(0, activeLine);
-  const visibleLines = lines
-    .map((line, index) => ({ line, index }))
-    .filter(({ index }) => Math.abs(index - safeActive) <= 1);
 
   return (
     <div className="world-layout freestyle-layout">
@@ -715,46 +684,52 @@ function FreestyleExperience({ activeLine }) {
         <motion.div
           className="freestyle-shape freestyle-shape-a"
           animate={{ rotate: 360, x: [0, 18, 0] }}
-          transition={{ duration: 18, repeat: Infinity, ease: "linear" }}
+          transition={{
+            duration: 18,
+            repeat: Infinity,
+            ease: "linear",
+          }}
         />
 
         <motion.div
           className="freestyle-shape freestyle-shape-b"
           animate={{ rotate: -360, y: [0, -15, 0] }}
-          transition={{ duration: 14, repeat: Infinity, ease: "linear" }}
+          transition={{
+            duration: 14,
+            repeat: Infinity,
+            ease: "linear",
+          }}
         />
 
         <div className="freestyle-lyric-field">
-          {visibleLines.map(({ line, index }, displayIndex) => {
-            const active = index === safeActive;
-            const position = positions[displayIndex % positions.length];
+          {useContext(LyricsContext).lines.map((line, index) => {
+            const active = index === activeLine;
 
             return (
               <motion.div
-                key={`${index}-${line}`}
+                key={line}
                 className={`freestyle-lyric ${
                   active ? "is-active" : ""
                 }`}
                 style={{
-                  left: position.left,
-                  top: position.top,
-                  rotate: position.rotate,
-                }}
-                initial={{ opacity: 0, scale: 0.7 }}
+                    left: positions[index % positions.length].left,
+                    top: positions[index % positions.length].top,
+                    rotate: positions[index % positions.length].rotate,
+                    }}
                 animate={
                   active
                     ? {
                         opacity: 1,
                         scale: [0.75, 1.12, 1],
-                        y: [-15, 0],
+                        y: [-20, 0],
                         rotate: [
-                          position.rotate - 8,
-                          position.rotate + 4,
-                          position.rotate,
+                          positions[index].rotate - 8,
+                          positions[index].rotate + 4,
+                          positions[index].rotate,
                         ],
                       }
                     : {
-                        opacity: 0.28,
+                        opacity: 0.25,
                         scale: 0.88,
                         y: 0,
                       }
@@ -767,12 +742,13 @@ function FreestyleExperience({ activeLine }) {
               >
                 {line.split(" ").map((word, wordIndex) => (
                   <motion.span
-                    key={`${index}-${wordIndex}`}
+                    key={`${word}-${wordIndex}`}
+                    initial={{ opacity: 0, y: 12 }}
                     animate={{
-                      opacity: active ? 1 : 0.65,
+                      opacity: active ? 1 : 0.7,
                       y: 0,
                       rotate: active
-                        ? wordIndex % 2 === 0 ? -2 : 2
+                        ? (wordIndex % 2 === 0 ? -2 : 2)
                         : 0,
                     }}
                     transition={{
@@ -801,194 +777,7 @@ function FreestyleExperience({ activeLine }) {
   );
 }
 
-
-/* =========================================
-   07 — HINGLISH
-========================================= */
-
-// This is a small visual vocabulary, not an automatic
-// translation of the complete song.
-
-const hindiWordMap = {
-  love: "प्यार",
-  loved: "प्यार",
-  heart: "दिल",
-  hearts: "दिल",
-  night: "रात",
-  nights: "रातें",
-  dream: "ख़्वाब",
-  dreams: "ख़्वाब",
-  memory: "याद",
-  memories: "यादें",
-  remember: "याद",
-  eyes: "आँखें",
-  eye: "आँख",
-  soul: "रूह",
-  life: "ज़िंदगी",
-  world: "दुनिया",
-  world: "दुनिया",
-  forever: "हमेशा",
-  alone: "अकेला",
-  together: "साथ",
-  moon: "चाँद",
-  stars: "सितारे",
-  rain: "बारिश",
-  tears: "आँसू",
-  smile: "मुस्कान",
-  smile: "मुस्कान",
-  beautiful: "ख़ूबसूरत",
-  beautiful: "ख़ूबसूरत",
-  feeling: " एहसास",
-  feelings: "एहसास",
-  home: "घर",
-  stay: "रुकना",
-  lost: "खोया",
-  time: "वक़्त",
-};
-
-function HinglishLyric({ line, lineIndex, active }) {
-  const tokens = line.split(/(\s+)/);
-
-  // Only replace a maximum of two words per line.
-  let replacements = 0;
-
-  return (
-    <span className="hinglish-lyric-text">
-      {tokens.map((token, index) => {
-        if (!token.trim()) return token;
-
-        const clean = token.toLowerCase().replace(/[^a-z']/g, "");
-        const hindi = hindiWordMap[clean];
-
-        if (hindi && replacements < 2) {
-          replacements += 1;
-
-          return (
-            <motion.span
-              key={`${lineIndex}-${index}`}
-              className="hinglish-translated-word"
-              initial={{ opacity: 0, y: 18, rotateX: -45 }}
-              animate={{
-                opacity: 1,
-                y: 0,
-                rotateX: 0,
-                scale: active ? 1.04 : 1,
-              }}
-              transition={{
-                delay: index * 0.055,
-                duration: 0.55,
-                type: "spring",
-                stiffness: 120,
-              }}
-              title={`${token} → ${hindi.trim()}`}
-            >
-              {hindi.trim()}
-            </motion.span>
-          );
-        }
-
-        return (
-          <motion.span
-            key={`${lineIndex}-${index}`}
-            className="hinglish-english-word"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: index * 0.035, duration: 0.35 }}
-          >
-            {token}
-          </motion.span>
-        );
-      })}
-    </span>
-  );
-}
-
-function HinglishExperience({ activeLine }) {
-  const { lines, status, isSynced } = useContext(LyricsContext);
-
-  const selectedLines = isSynced && activeLine >= 0
-    ? lines
-        .map((text, index) => ({ text, index }))
-        .filter(({ index }) => Math.abs(index - activeLine) <= 2)
-    : lines.slice(0, 5).map((text, index) => ({ text, index }));
-
-  return (
-    <div className="world-layout hinglish-layout">
-      <div className="hinglish-grain" />
-      <div className="hinglish-topline">
-        <span>ARTILIC TYPE EXPERIMENT / 007</span>
-        <span>ENGLISH × हिंदी</span>
-      </div>
-
-      <div className="hinglish-hero-type">
-        <span className="hinglish-its">IT'S</span>
-
-        <motion.h2
-          initial={{ opacity: 0, y: 70, rotateX: -35 }}
-          animate={{ opacity: 1, y: 0, rotateX: 0 }}
-          transition={{
-            duration: 1,
-            type: "spring",
-            stiffness: 80,
-          }}
-        >
-          <span className="hinglish-devanagari">आ</span>
-          <span className="hinglish-iron">IRONIC</span>
-        </motion.h2>
-
-        <span className="hinglish-hero-caption">
-          SOME THINGS JUST HIT DIFFERENT.
-        </span>
-      </div>
-
-      <div className="hinglish-lyrics-area">
-        <div className="hinglish-lyrics-heading">
-          <span>WORDS IN TWO WORLDS</span>
-          <Languages size={17} />
-        </div>
-
-        {selectedLines.length ? (
-          <div className="hinglish-lyrics-list">
-            {selectedLines.map(({ text, index }) => (
-              <motion.div
-                key={`${index}-${text}`}
-                className={`hinglish-lyric-line ${
-                  index === activeLine ? "is-active" : ""
-                }`}
-                initial={{ opacity: 0, x: -35 }}
-                animate={{
-                  opacity: isSynced
-                    ? index === activeLine ? 1 : 0.36
-                    : 1,
-                  x: 0,
-                }}
-                transition={{ duration: 0.65, delay: 0.06 }}
-              >
-                <HinglishLyric
-                  line={text}
-                  lineIndex={index}
-                  active={index === activeLine}
-                />
-              </motion.div>
-            ))}
-          </div>
-        ) : (
-          <p className="lyrics-empty-state">{status}</p>
-        )}
-      </div>
-
-      <div className="hinglish-footer">
-        <span>NOT A TRANSLATION.</span>
-        <span>A DIFFERENT WAY TO FEEL THE WORDS.</span>
-        <span>००७ / ARTILIC</span>
-      </div>
-    </div>
-  );
-}
-
-/* =========================================
-   WORLD SELECTOR
-========================================= */
+/* WORLD SELECTOR */
 
 function ExperienceContent({ theme, activeLine, track }) {
   switch (theme) {
@@ -1015,9 +804,6 @@ function ExperienceContent({ theme, activeLine, track }) {
     case "freestyle":
       return <FreestyleExperience activeLine={activeLine} />;
 
-    case "hinglish":
-      return <HinglishExperience activeLine={activeLine} />;
-
     default:
       return (
         <ArchiveExperience
@@ -1028,9 +814,7 @@ function ExperienceContent({ theme, activeLine, track }) {
   }
 }
 
-/* =========================================
-   MAIN EXPERIENCE
-========================================= */
+/* MAIN EXPERIENCE */
 
 export default function Experience({
   spotifyConnected,
@@ -1038,7 +822,7 @@ export default function Experience({
   onDisconnectSpotify,
 }) {
   const [activeWorld, setActiveWorld] = useState(null);
-  const [activeLine, setActiveLine] = useState(-1);
+  const [activeLine, setActiveLine] = useState(0);
 
   const [lyricsLines, setLyricsLines] = useState([]);
   const [timedLyrics, setTimedLyrics] = useState([]);
@@ -1056,7 +840,8 @@ export default function Experience({
   const theme = getTheme(activeWorld);
   const fallbackTrack = details[theme] || details.archive;
 
-  // Fetch lyrics whenever the actual Spotify track changes.
+  /* Load lyrics whenever the Spotify track changes. */
+
   useEffect(() => {
     if (!spotifyConnected || !spotifyTrack?.name) {
       setLyricsLines([]);
@@ -1088,7 +873,9 @@ export default function Experience({
         setLyricsLines(result.lines || []);
         setTimedLyrics(result.timedLines || []);
         setLyricsSynced(Boolean(result.isSynced));
-        setLyricsStatus(result.status || "Lyrics loaded.");
+        setLyricsStatus(
+          result.status || "Lyrics loaded."
+        );
       } catch (error) {
         if (error.name !== "AbortError") {
           console.error("Lyrics loading error:", error);
@@ -1109,11 +896,12 @@ export default function Experience({
     spotifyTrack?.duration_ms,
   ]);
 
-  // Listen for world-card clicks.
+  /* Open a selected world. */
+
   useEffect(() => {
     const openExperience = (event) => {
       setActiveWorld(event.detail);
-      setActiveLine(-1);
+      setActiveLine(0);
     };
 
     window.addEventListener("artilic:open-world", openExperience);
@@ -1123,7 +911,8 @@ export default function Experience({
     };
   }, []);
 
-  // Estimate playback between Spotify's five-second snapshots.
+  /* Estimate playback position between Spotify updates. */
+
   useEffect(() => {
     if (!spotifyTrack) {
       setPlaybackPosition(0);
@@ -1156,14 +945,14 @@ export default function Experience({
     spotifyTrack?.duration_ms,
   ]);
 
-  // Select the active lyric using its real timestamp.
-  useEffect(() => {
-  if (!lyricsLines.length) {
-    setActiveLine(-1);
-    return;
-  }
+  /* Find the lyric matching the current playback timestamp. */
 
-  if (lyricsSynced && timedLyrics.length) {
+  useEffect(() => {
+    if (!lyricsSynced || !timedLyrics.length) {
+      setActiveLine(-1);
+      return;
+    }
+
     let currentIndex = -1;
 
     for (let i = 0; i < timedLyrics.length; i++) {
@@ -1175,37 +964,17 @@ export default function Experience({
     }
 
     setActiveLine(currentIndex);
-    return;
-  }
+  }, [playbackPosition, timedLyrics, lyricsSynced]);
 
-  // Plain lyrics have no timestamps, so estimate the current
-  // line from the song's playback progress.
-  const duration = spotifyTrack?.duration_ms || 0;
+  /* Escape closes the experience. */
 
-  const estimatedIndex = duration
-    ? Math.min(
-        lyricsLines.length - 1,
-        Math.floor(
-          (playbackPosition / duration) * lyricsLines.length
-        )
-      )
-    : 0;
-
-  setActiveLine(estimatedIndex);
-}, [
-  playbackPosition,
-  timedLyrics,
-  lyricsSynced,
-  lyricsLines,
-  spotifyTrack?.duration_ms,
-]);
-
-  // Escape closes the experience.
   useEffect(() => {
     if (!activeWorld) return;
 
     const handleKey = (event) => {
-      if (event.key === "Escape") setActiveWorld(null);
+      if (event.key === "Escape") {
+        setActiveWorld(null);
+      }
     };
 
     window.addEventListener("keydown", handleKey);
@@ -1213,7 +982,9 @@ export default function Experience({
     return () => window.removeEventListener("keydown", handleKey);
   }, [activeWorld]);
 
-  const closeExperience = () => setActiveWorld(null);
+  const closeExperience = () => {
+    setActiveWorld(null);
+  };
 
   const currentTrack = spotifyTrack
     ? {
@@ -1236,7 +1007,7 @@ export default function Experience({
     ? Math.min((position / duration) * 100, 100)
     : 0;
 
-  const formatTime = (milliseconds) => {
+  const formatMilliseconds = (milliseconds) => {
     const totalSeconds = Math.floor(milliseconds / 1000);
     const minutes = Math.floor(totalSeconds / 60);
     const seconds = totalSeconds % 60;
@@ -1328,7 +1099,6 @@ export default function Experience({
                     timedLines: timedLyrics,
                     isSynced: lyricsSynced,
                     status: lyricsStatus,
-                    playbackPosition,
                   }}
                 >
                   <ExperienceContent
@@ -1369,15 +1139,19 @@ export default function Experience({
                 <button
                   aria-label="Previous track"
                   disabled
-                  title="Previous track is not available here"
+                  title="Playback controls are not enabled yet"
                 >
                   <SkipBack size={17} />
                 </button>
 
                 <button
                   className="player-play"
-                  aria-label={displayedPlaying ? "Pause track" : "Play track"}
-                  disabled={!spotifyConnected || !spotifyTrack || playbackBusy}
+                  aria-label={
+                    displayedPlaying ? "Pause track" : "Play track"
+                  }
+                  disabled={
+                    !spotifyConnected || !spotifyTrack || playbackBusy
+                  }
                   onClick={togglePlayback}
                   title={
                     playbackError ||
@@ -1392,7 +1166,7 @@ export default function Experience({
                 <button
                   aria-label="Next track"
                   disabled
-                  title="Next track is not available here"
+                  title="Playback controls are not enabled yet"
                 >
                   <SkipForward size={17} />
                 </button>
@@ -1400,7 +1174,9 @@ export default function Experience({
 
               <div className="player-timeline">
                 <span>
-                  {spotifyTrack ? formatTime(position) : "0:00"}
+                  {spotifyTrack
+                    ? formatMilliseconds(position)
+                    : "0:00"}
                 </span>
 
                 <input
@@ -1414,7 +1190,9 @@ export default function Experience({
                 />
 
                 <span>
-                  {spotifyTrack ? formatTime(duration) : "0:00"}
+                  {spotifyTrack
+                    ? formatMilliseconds(duration)
+                    : "0:00"}
                 </span>
               </div>
             </div>
@@ -1423,7 +1201,9 @@ export default function Experience({
               <span className="spotify-playback-status">
                 {spotifyConnected
                   ? spotifyTrack
-                    ? displayedPlaying ? "PLAYING" : "PAUSED"
+                    ? displayedPlaying
+                      ? "PLAYING"
+                      : "PAUSED"
                     : "NO ACTIVE TRACK"
                   : "DEMO MODE"}
               </span>
