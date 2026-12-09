@@ -1,10 +1,10 @@
-
-import {   useEffect,
+import {
+  useEffect,
   useState,
   createContext,
-  useContext, } from "react";
+  useContext,
+} from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { createContext, useContext } from "react";
 import { fetchTrackLyrics } from "./lyrics";
 
 import {
