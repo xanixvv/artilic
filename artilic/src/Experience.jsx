@@ -1,6 +1,11 @@
 
-import { useEffect, useState } from "react";
+import {   useEffect,
+  useState,
+  createContext,
+  useContext, } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { createContext, useContext } from "react";
+import { fetchTrackLyrics } from "./lyrics";
 
 import {
   ArrowLeft,
@@ -19,12 +24,29 @@ import {
 
 import "./Experience.css";
 
+const LyricsContext = createContext({
+  lines: [],
+  status: "Connect Spotify and play a track to find its lyrics.",
+});
+
 const lyrics = [
   "Somewhere between the light",
   "and everything we left behind",
   "I found a little piece of you",
   "still dancing in the afterglow",
 ];
+
+function getArchiveNotes(track) {
+  const title = track?.track || "this song";
+  const artist = track?.artist || "the artist";
+
+  return [
+    `A little world inside "${title}".`,
+    `A sound left behind by ${artist}.`,
+    "Some moments return without warning.",
+    "And some are meant to stay.",
+  ];
+}
 
 const TRACK_DURATION = 228;
 const LYRIC_CYCLE_DURATION = 24;
@@ -174,11 +196,23 @@ function LyricLines({
   className = "",
   theme = "archive",
 }) {
+  const { lines, status } = useContext(LyricsContext);
+
   const words = wordVariants[theme] || wordVariants.archive;
+
+  if (!lines.length) {
+    return (
+      <div className={`experience-lyrics ${className}`}>
+        <p className="lyrics-empty-state">
+          {status}
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className={`experience-lyrics ${className}`}>
-      {lyrics.map((line, index) => {
+      {lines.map((line, index) => {
         const active = index === activeLine;
 
         return (
@@ -211,9 +245,7 @@ function LyricLines({
                   transition: { duration: 0.2 },
                 },
               }}
-              style={{
-                display: "inline",
-              }}
+              style={{ display: "inline" }}
             >
               {line.split(" ").map((word, wordIndex) => (
                 <motion.span
@@ -256,7 +288,8 @@ function LyricLines({
 
 /* 01 — THE ARCHIVE */
 
-function ArchiveExperience({ activeLine }) {
+function ArchiveExperience({ activeLine, track }) {
+  const archiveNotes = getArchiveNotes(track);
   return (
     <div className="world-layout archive-layout">
       <div className="archive-topline">
@@ -285,8 +318,8 @@ function ArchiveExperience({ activeLine }) {
           transition={{ duration: 1 }}
         >
           <span className="archive-paper-label">
-            A NOTE TO THE PAST
-          </span>
+  ORIGINAL TRACK NOTES / VOL. 001
+</span>
 
           <h2>
             SOME<br />
@@ -297,10 +330,11 @@ function ArchiveExperience({ activeLine }) {
           <div className="archive-paper-rule" />
 
           <LyricLines
-            activeLine={activeLine}
-            className="archive-lyrics"
-            theme="archive"
-          />
+  activeLine={activeLine}
+  className="archive-lyrics"
+  theme="archive"
+  lines={archiveNotes}
+/>
 
           <span className="archive-paper-footer">
             FILE 001 — STILL HERE
@@ -657,7 +691,7 @@ function FreestyleExperience({ activeLine }) {
         />
 
         <div className="freestyle-lyric-field">
-          {lyrics.map((line, index) => {
+          {useContext(LyricsContext).lines.map((line, index) => {
             const active = index === activeLine;
 
             return (
@@ -734,10 +768,15 @@ function FreestyleExperience({ activeLine }) {
 
 /* WORLD SELECTOR */
 
-function ExperienceContent({ theme, activeLine }) {
+function ExperienceContent({ theme, activeLine, track }) {
   switch (theme) {
     case "archive":
-      return <ArchiveExperience activeLine={activeLine} />;
+        return (
+            <ArchiveExperience
+            activeLine={activeLine}
+            track={track}
+            />
+        );
 
     case "vinyl":
       return <VinylExperience activeLine={activeLine} />;
@@ -769,9 +808,59 @@ export default function Experience({
 }) {
   const [activeWorld, setActiveWorld] = useState(null);
   const [activeLine, setActiveLine] = useState(0);
+  const [lyricsLines, setLyricsLines] = useState([]);
+  const [lyricsStatus, setLyricsStatus] = useState(
+  "Connect Spotify and play a track to find its lyrics."
+);
 
   const theme = getTheme(activeWorld);
   const fallbackTrack = details[theme] || details.archive;
+
+  useEffect(() => {
+  if (!spotifyConnected || !spotifyTrack?.name) {
+    setLyricsLines([]);
+    setLyricsStatus(
+      "Connect Spotify and play a track to find its lyrics."
+    );
+    return;
+  }
+
+  const controller = new AbortController();
+
+  async function loadLyrics() {
+    setLyricsLines([]);
+    setLyricsStatus("Searching for lyrics…");
+    setActiveLine(0);
+
+    try {
+      const result = await fetchTrackLyrics(
+        spotifyTrack,
+        controller.signal
+      );
+
+      if (controller.signal.aborted) return;
+
+      setLyricsLines(result.lines);
+      setLyricsStatus(result.status);
+    } catch (error) {
+      if (error.name !== "AbortError") {
+        console.error(error);
+        setLyricsStatus("Couldn't load lyrics.");
+      }
+    }
+  }
+
+  loadLyrics();
+
+  return () => controller.abort();
+}, [
+  spotifyConnected,
+  spotifyTrack?.id,
+  spotifyTrack?.name,
+  spotifyTrack?.artists,
+  spotifyTrack?.album,
+  spotifyTrack?.duration_ms,
+]);
 
   useEffect(() => {
     const openExperience = (event) => {
@@ -893,10 +982,17 @@ export default function Experience({
                 transition={{ duration: 0.35 }}
                 style={{ width: "100%", height: "100%" }}
               >
-                <ExperienceContent
-                  theme={theme}
-                  activeLine={activeLine}
-                />
+                <LyricsContext.Provider
+  value={{
+    lines: lyricsLines,
+    status: lyricsStatus,
+  }}
+>
+  <ExperienceContent
+    theme={theme}
+    activeLine={activeLine}
+  />
+</LyricsContext.Provider>
               </motion.div>
             </AnimatePresence>
           </main>

@@ -175,80 +175,158 @@ function Navbar({
    HERO ARTWORK
 ========================================= */
 
+
 function HeroArtwork({ spotifyTrack }) {
-  const [sphereHovered, setSphereHovered] = useState(false);
+  const [pointer, setPointer] = useState({
+    x: 0,
+    y: 0,
+    active: false,
+  });
+
+  const handleSpherePointerMove = (event) => {
+    const bounds = event.currentTarget.getBoundingClientRect();
+
+    const x = ((event.clientX - bounds.left) / bounds.width) * 2 - 1;
+    const y = ((event.clientY - bounds.top) / bounds.height) * 2 - 1;
+
+    setPointer({
+      x: Math.max(-1, Math.min(1, x)),
+      y: Math.max(-1, Math.min(1, y)),
+      active: true,
+    });
+  };
+
+  const resetSpherePointer = () => {
+    setPointer({ x: 0, y: 0, active: false });
+  };
+
+  const sphereBorderRadius = pointer.active
+    ? `${42 - pointer.y * 5}% ${58 + pointer.y * 5}% ${
+        55 + pointer.x * 5
+      }% ${45 - pointer.x * 5}% / ${43 + pointer.x * 4}% ${
+        44 - pointer.x * 4
+      }% ${56 - pointer.y * 4}% ${57 + pointer.y * 4}%`
+    : "42% 58% 55% 45% / 43% 44% 56% 57%";
 
   return (
     <div className="hero-artwork">
+      {/* OUTER RING ONE */}
       <motion.div
         className="art-orbit orbit-one"
-        animate={{
-          scale: sphereHovered ? [1, 1.09, 1.12] : 1,
-          rotate: sphereHovered ? [0, 4, 0] : 0,
+        initial={false}
+        whileHover={{
+          scale: 1.075,
+          rotate: 7,
+          opacity: 0.82,
         }}
         transition={{
-          duration: 0.7,
-          ease: "easeOut",
+          scale: {
+            type: "spring",
+            stiffness: 115,
+            damping: 15,
+          },
+          rotate: {
+            duration: 0.85,
+            ease: [0.22, 1, 0.36, 1],
+          },
+          opacity: {
+            duration: 0.45,
+          },
         }}
       />
 
+      {/* OUTER RING TWO */}
       <motion.div
         className="art-orbit orbit-two"
-        animate={{
-          scale: sphereHovered ? [1, 1.13, 1.17] : 1,
-          rotate: sphereHovered ? [0, -5, 0] : 0,
+        initial={false}
+        whileHover={{
+          scale: 0.84,
+          rotate: 52,
+          opacity: 1,
         }}
         transition={{
-          duration: 0.9,
-          ease: "easeOut",
+          scale: {
+            type: "spring",
+            stiffness: 90,
+            damping: 13,
+          },
+          rotate: {
+            duration: 1.15,
+            ease: [0.16, 1, 0.3, 1],
+          },
+          opacity: {
+            duration: 0.6,
+          },
         }}
       />
 
+      {/* SLOWLY ROTATING SPHERE WRAPPER */}
       <motion.div
-        className="art-sphere"
-        onHoverStart={() => setSphereHovered(true)}
-        onHoverEnd={() => setSphereHovered(false)}
+        className="art-sphere-wrap"
         animate={{
-          rotate: [0, 360],
-          scale: sphereHovered
-            ? [1, 1.09, 1.04, 1.08]
-            : [1, 1.035, 0.985, 1.025, 1],
-          y: sphereHovered
-            ? [0, -8, 2, -4, 0]
-            : [0, -5, 0, 3, 0],
-          rotateX: sphereHovered ? [0, 7, -3, 0] : 0,
-          rotateY: sphereHovered ? [0, -8, 5, 0] : 0,
+          rotate: 360,
+          y: [0, -5, 0, 3, 0],
         }}
         transition={{
           rotate: {
-            duration: 45,
+            duration: 48,
             repeat: Infinity,
             ease: "linear",
           },
-          scale: {
-            duration: sphereHovered ? 1.1 : 5,
-            repeat: sphereHovered ? Infinity : Infinity,
-            ease: "easeInOut",
-          },
           y: {
-            duration: sphereHovered ? 1.3 : 6,
+            duration: 6,
             repeat: Infinity,
             ease: "easeInOut",
           },
-          rotateX: {
-            duration: 1,
-            ease: "easeOut",
-          },
-          rotateY: {
-            duration: 1,
-            ease: "easeOut",
-          },
         }}
       >
-        <div className="sphere-highlight" />
-        <div className="sphere-shadow" />
+        {/* WATERY SPHERE */}
+        <motion.div
+          className="art-sphere"
+          onPointerEnter={() =>
+            setPointer((current) => ({
+              ...current,
+              active: true,
+            }))
+          }
+          onPointerMove={handleSpherePointerMove}
+          onPointerLeave={resetSpherePointer}
+          animate={{
+            scaleX: pointer.active ? 1 + pointer.x * 0.105 : 1,
+            scaleY: pointer.active ? 1 - pointer.x * 0.055 : 1,
+            rotate: pointer.active ? pointer.x * 5 : 0,
+            borderRadius: sphereBorderRadius,
+          }}
+          transition={{
+            type: "spring",
+            stiffness: 145,
+            damping: 17,
+            mass: 0.72,
+          }}
+          style={{
+            transformOrigin: "center",
+          }}
+        >
+          {/* MOVING LIGHT REFLECTION */}
+          <motion.div
+            className="sphere-highlight"
+            animate={{
+              x: pointer.active ? pointer.x * 13 : 0,
+              y: pointer.active ? pointer.y * 10 : 0,
+              scale: pointer.active ? 1.08 : 1,
+            }}
+            transition={{
+              type: "spring",
+              stiffness: 110,
+              damping: 18,
+            }}
+          />
+
+          <div className="sphere-shadow" />
+        </motion.div>
       </motion.div>
 
+      {/* NOW PLAYING CARD */}
       <motion.div
         className="floating-note note-one"
         animate={{
@@ -274,6 +352,7 @@ function HeroArtwork({ spotifyTrack }) {
         </span>
       </motion.div>
 
+      {/* VISUAL FREQUENCY CARD */}
       <motion.div
         className="floating-note note-two"
         animate={{
@@ -295,7 +374,9 @@ function HeroArtwork({ spotifyTrack }) {
             (h, i) => (
               <motion.span
                 key={i}
-                animate={{ height: [h, h * 0.45, h] }}
+                animate={{
+                  height: [h, h * 0.45, h],
+                }}
                 transition={{
                   duration: 0.9 + i * 0.08,
                   repeat: Infinity,
@@ -307,9 +388,12 @@ function HeroArtwork({ spotifyTrack }) {
         </div>
       </motion.div>
 
+      {/* CAPTION */}
       <motion.div
         className="art-caption"
-        animate={{ opacity: [0.45, 0.9, 0.45] }}
+        animate={{
+          opacity: [0.45, 0.9, 0.45],
+        }}
         transition={{
           duration: 4,
           repeat: Infinity,
@@ -324,6 +408,7 @@ function HeroArtwork({ spotifyTrack }) {
     </div>
   );
 }
+
 
 /* =========================================
    HERO

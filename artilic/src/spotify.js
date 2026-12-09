@@ -1,9 +1,9 @@
+const CLIENT_ID = import.meta.env.VITE_SPOTIFY_CLIENT_ID?.trim();
 
-const CLIENT_ID = import.meta.env.VITE_SPOTIFY_CLIENT_ID;
-
-const REDIRECT_URI =
+const REDIRECT_URI = (
   import.meta.env.VITE_SPOTIFY_REDIRECT_URI ||
-  "http://127.0.0.1:5173/callback" || "https://artilic.vercel.app/callback";
+  "https://artilic.vercel.app/callback"
+).trim();
 
 const SCOPES = [
   "user-read-playback-state",
@@ -271,10 +271,20 @@ export async function getSpotifyPlayback() {
   }
 
   if (response.status === 403) {
-    throw new Error(
-      "Spotify denied playback access. Check your app permissions and account."
-    );
-  }
+  const errorData = await response.json().catch(() => ({}));
+
+  const spotifyMessage =
+    errorData?.error?.message ||
+    errorData?.error_description ||
+    errorData?.message ||
+    "No additional details provided by Spotify.";
+
+  console.error("Spotify 403 response:", errorData);
+
+  throw new Error(
+    `Spotify access denied: ${spotifyMessage}`
+  );
+}
 
   if (response.status === 429) {
     throw new Error(
