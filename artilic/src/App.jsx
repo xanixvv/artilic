@@ -1,7 +1,6 @@
 
 import { useEffect, useState, useRef } from "react";
 import {
-  AnimatePresence,
   motion,
   useScroll,
   useTransform,
@@ -26,6 +25,10 @@ import {
   getSpotifyPlayback,
   hasSpotifySession,
 } from "./spotify";
+
+/* =========================================
+   WORLDS DATA
+========================================= */
 
 const worlds = [
   {
@@ -79,17 +82,9 @@ const worlds = [
   },
 ];
 
-const fadeUp = {
-  hidden: { opacity: 0, y: 28 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      duration: 0.8,
-      ease: [0.22, 1, 0.36, 1],
-    },
-  },
-};
+/* =========================================
+   OPEN EXPERIENCE
+========================================= */
 
 function openWorld(world) {
   window.dispatchEvent(
@@ -115,9 +110,17 @@ function Navbar({ spotifyError }) {
       </a>
 
       <nav className={`nav-links ${menuOpen ? "nav-open" : ""}`}>
-        <a href="#worlds" onClick={closeMenu}>Experiences</a>
-        <a href="#about" onClick={closeMenu}>About</a>
-        <a href="#footer" onClick={closeMenu}>Contact</a>
+        <a href="#worlds" onClick={closeMenu}>
+          Experiences
+        </a>
+
+        <a href="#about" onClick={closeMenu}>
+          About
+        </a>
+
+        <a href="#footer" onClick={closeMenu}>
+          Contact
+        </a>
       </nav>
 
       <div className="nav-right">
@@ -162,7 +165,9 @@ function HeroArtwork({ spotifyTrack }) {
         const results = await Promise.all(
           artists.map(async (artist) => {
             const response = await fetch(
-              `https://itunes.apple.com/search?term=${encodeURIComponent(artist)}&entity=album&limit=20`
+              `https://itunes.apple.com/search?term=${encodeURIComponent(
+                artist
+              )}&entity=album&limit=20`
             );
 
             if (!response.ok) return [];
@@ -171,9 +176,9 @@ function HeroArtwork({ spotifyTrack }) {
 
             const albums = (data.results || []).filter(
               (album) =>
-                album.artistName?.toLowerCase().includes(
-                  artist.toLowerCase()
-                ) &&
+                album.artistName
+                  ?.toLowerCase()
+                  .includes(artist.toLowerCase()) &&
                 album.artworkUrl100
             );
 
@@ -189,7 +194,8 @@ function HeroArtwork({ spotifyTrack }) {
             (album, index, self) =>
               index ===
               self.findIndex(
-                (item) => item.collectionId === album.collectionId
+                (item) =>
+                  item.collectionId === album.collectionId
               )
           );
 
@@ -210,8 +216,12 @@ function HeroArtwork({ spotifyTrack }) {
     };
   }, []);
 
-  const currentTitle = spotifyTrack?.name || "Your soundtrack";
-  const currentArtist = spotifyTrack?.artists || "Connect Spotify to begin";
+  const currentTitle =
+    spotifyTrack?.name || "Your soundtrack";
+
+  const currentArtist =
+    spotifyTrack?.artists || "Connect Spotify to begin";
+
   const currentImage = spotifyTrack?.image;
 
   const recommendations = albumCovers.map((album, index) => ({
@@ -236,6 +246,7 @@ function HeroArtwork({ spotifyTrack }) {
         <span className="music-folder-kicker">
           YOUR MUSIC, IN MOTION
         </span>
+
         <span className="music-folder-brand">
           ARTILIC / 001
         </span>
@@ -263,12 +274,17 @@ function HeroArtwork({ spotifyTrack }) {
                 x: expanded
                   ? (index - 1.5) * 78
                   : (index - 1.5) * 32,
+
                 y: expanded
-                  ? (index % 2 ? 8 : -8)
+                  ? index % 2
+                    ? 8
+                    : -8
                   : 0,
+
                 rotate: expanded
                   ? (index - 1.5) * 8
                   : (index - 1.5) * 5,
+
                 scale: expanded ? 1 : 0.92,
               }}
               transition={{
@@ -331,7 +347,9 @@ function HeroArtwork({ spotifyTrack }) {
 
             <div className="folder-current-info">
               <span className="folder-current-label">
-                {spotifyTrack ? "NOW PLAYING" : "YOUR SOUNDTRACK"}
+                {spotifyTrack
+                  ? "NOW PLAYING"
+                  : "YOUR SOUNDTRACK"}
               </span>
 
               <strong>{currentTitle}</strong>
@@ -341,7 +359,9 @@ function HeroArtwork({ spotifyTrack }) {
         </div>
 
         <span className="music-folder-hint">
-          {expanded ? "TAP TO CLOSE" : "HOVER OR TAP TO OPEN"}
+          {expanded
+            ? "TAP TO CLOSE"
+            : "HOVER OR TAP TO OPEN"}
         </span>
       </button>
 
@@ -360,19 +380,25 @@ function HeroArtwork({ spotifyTrack }) {
         </div>
 
         <div className="glass-player-wave">
-          {[12, 22, 15, 28, 17, 25, 11].map((height, index) => (
-            <motion.span
-              key={index}
-              animate={{
-                height: [height, height * 0.45, height],
-              }}
-              transition={{
-                duration: 0.8 + index * 0.12,
-                repeat: Infinity,
-                ease: "easeInOut",
-              }}
-            />
-          ))}
+          {[12, 22, 15, 28, 17, 25, 11].map(
+            (height, index) => (
+              <motion.span
+                key={index}
+                animate={{
+                  height: [
+                    height,
+                    height * 0.45,
+                    height,
+                  ],
+                }}
+                transition={{
+                  duration: 0.8 + index * 0.12,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                }}
+              />
+            )
+          )}
         </div>
 
         <span className="glass-player-status">
@@ -401,50 +427,78 @@ function Hero({
 }) {
   return (
     <section className="hero">
-      <div className="hero-content">
-        <span className="hero-eyebrow">
-          A DIFFERENT WAY TO EXPERIENCE MUSIC
-        </span>
-
-        <h1>
-          MUSIC,
-          <br />
-          <span>BEYOND</span>
-          <br />
-          WORDS.
-        </h1>
-
-        <p>
-          Step inside your music. Discover lyrics as immersive visual
-          experiences.
-        </p>
-
-        <div className="hero-actions">
-          <a href="#worlds" className="hero-primary">
-            Explore the worlds <ArrowDown size={16} />
-          </a>
-
-          <button
-            className="hero-secondary"
-            onClick={spotifyConnected ? onDisconnect : onConnect}
-            disabled={spotifyLoading}
-          >
-            {spotifyLoading
-              ? "Connecting..."
-              : spotifyConnected
-                ? "Disconnect Spotify"
-                : "Connect Spotify"}
-          </button>
+      <div className="hero-grid">
+        <div className="hero-topline">
+          <span>THE VISUAL SIDE OF MUSIC</span>
+          <span>
+            AN INTERACTIVE MUSIC EXPERIENCE / 2026
+          </span>
         </div>
 
-        {spotifyTrack && (
-          <p className="hero-now-playing">
-            NOW PLAYING · {spotifyTrack.name} — {spotifyTrack.artists}
-          </p>
-        )}
-      </div>
+        <div className="hero-main">
+          <div className="hero-copy">
+            <span className="hero-eyebrow">
+              A NEW DIMENSION OF LISTENING
+            </span>
 
-      <HeroArtwork spotifyTrack={spotifyTrack} />
+            <h1>
+              MUSIC,
+              <br />
+              <span>BEYOND WORDS.</span>
+            </h1>
+
+            <p>
+              Every song has a world.
+              <br />
+              Step inside yours.
+            </p>
+
+            <div className="hero-actions">
+              <a href="#worlds" className="button-primary">
+                Explore the worlds
+                <ArrowDown size={16} />
+              </a>
+
+              <button
+                className="button-text"
+                onClick={
+                  spotifyConnected
+                    ? onDisconnect
+                    : onConnect
+                }
+                disabled={spotifyLoading}
+              >
+                {spotifyLoading
+                  ? "Connecting..."
+                  : spotifyConnected
+                    ? "Disconnect Spotify"
+                    : "Connect Spotify"}
+
+                <ArrowUpRight size={16} />
+              </button>
+            </div>
+
+            {spotifyTrack && (
+              <div className="hero-now-playing">
+                NOW PLAYING · {spotifyTrack.name} —{" "}
+                {spotifyTrack.artists}
+              </div>
+            )}
+          </div>
+
+          <motion.div
+            className="hero-visual"
+            initial={{ opacity: 0, x: 35 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{
+              duration: 1,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+          >
+            <HeroArtwork spotifyTrack={spotifyTrack} />
+          </motion.div>
+        </div>
+      </div>
     </section>
   );
 }
@@ -464,7 +518,10 @@ function WorldCard({ world, index }) {
       aria-label={`Open ${world.name} experience`}
       onClick={handleOpen}
       onKeyDown={(event) => {
-        if (event.key === "Enter" || event.key === " ") {
+        if (
+          event.key === "Enter" ||
+          event.key === " "
+        ) {
           event.preventDefault();
           handleOpen();
         }
@@ -473,19 +530,29 @@ function WorldCard({ world, index }) {
       initial={{ opacity: 0, y: 35 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: 0.7, delay: (index % 2) * 0.12 }}
+      transition={{
+        duration: 0.7,
+        delay: (index % 2) * 0.12,
+      }}
       whileHover={{ y: -7 }}
     >
       <div className="world-art">
-        <span className="world-number">{world.number}</span>
+        <span className="world-number">
+          {world.number}
+        </span>
 
         {world.className === "archive" && (
           <div className="archive-art">
             <div className="archive-paper">
               <span>MEMORIES</span>
-              <strong>COLLECTED<br />IN SOUND.</strong>
+              <strong>
+                COLLECTED
+                <br />
+                IN SOUND.
+              </strong>
               <small>VOL. 001 — ARTILIC</small>
             </div>
+
             <div className="archive-stamp">A</div>
           </div>
         )}
@@ -495,12 +562,19 @@ function WorldCard({ world, index }) {
             <motion.div
               className="record"
               whileHover={{ rotate: 360 }}
-              transition={{ duration: 3, ease: "linear" }}
+              transition={{
+                duration: 3,
+                ease: "linear",
+              }}
             >
               <div className="record-label" />
             </motion.div>
 
-            <div className="vinyl-sleeve">SIDE<br />A.</div>
+            <div className="vinyl-sleeve">
+              SIDE
+              <br />
+              A.
+            </div>
           </div>
         )}
 
@@ -508,7 +582,9 @@ function WorldCard({ world, index }) {
           <div className="night-art">
             <span className="night-type">02:47</span>
             <div className="night-glow" />
-            <span className="night-bottom">SOMEWHERE, AFTER DARK.</span>
+            <span className="night-bottom">
+              SOMEWHERE, AFTER DARK.
+            </span>
           </div>
         )}
 
@@ -517,9 +593,19 @@ function WorldCard({ world, index }) {
             <motion.div
               className="chrome-orb"
               animate={{ rotate: 360 }}
-              transition={{ duration: 18, repeat: Infinity, ease: "linear" }}
+              transition={{
+                duration: 18,
+                repeat: Infinity,
+                ease: "linear",
+              }}
             />
-            <span>FREQUENCY<br />UNKNOWN</span>
+
+            <span>
+              FREQUENCY
+              <br />
+              UNKNOWN
+            </span>
+
             <small>2000 / 20XX</small>
           </div>
         )}
@@ -527,7 +613,11 @@ function WorldCard({ world, index }) {
         {world.className === "soft" && (
           <div className="soft-art">
             <div className="soft-circle" />
-            <span>somewhere<br />in a dream.</span>
+            <span>
+              somewhere
+              <br />
+              in a dream.
+            </span>
           </div>
         )}
 
@@ -535,23 +625,49 @@ function WorldCard({ world, index }) {
           <div className="free-art">
             <motion.div
               className="free-shape shape-one"
-              animate={{ rotate: 360, scale: [1, 1.12, 1] }}
-              transition={{ duration: 12, repeat: Infinity, ease: "linear" }}
+              animate={{
+                rotate: 360,
+                scale: [1, 1.12, 1],
+              }}
+              transition={{
+                duration: 12,
+                repeat: Infinity,
+                ease: "linear",
+              }}
             />
+
             <motion.div
               className="free-shape shape-two"
               animate={{ rotate: -360 }}
-              transition={{ duration: 16, repeat: Infinity, ease: "linear" }}
+              transition={{
+                duration: 16,
+                repeat: Infinity,
+                ease: "linear",
+              }}
             />
-            <span>NO RULES.<br />JUST FEEL.</span>
+
+            <span>
+              NO RULES.
+              <br />
+              JUST FEEL.
+            </span>
           </div>
         )}
 
         {world.className === "hinglish" && (
           <div className="hinglish-card-art">
-            <span className="hinglish-card-kicker">A LITTLE LOST IN</span>
-            <strong>आ<span>IRONIC</span></strong>
-            <span className="hinglish-card-caption">ENGLISH × हिंदी</span>
+            <span className="hinglish-card-kicker">
+              A LITTLE LOST IN
+            </span>
+
+            <strong>
+              आ<span>IRONIC</span>
+            </strong>
+
+            <span className="hinglish-card-caption">
+              ENGLISH × हिंदी
+            </span>
+
             <div className="hinglish-card-orbit" />
           </div>
         )}
@@ -564,7 +680,10 @@ function WorldCard({ world, index }) {
 
       <div className="world-info">
         <div>
-          <span className="world-category">{world.category}</span>
+          <span className="world-category">
+            {world.category}
+          </span>
+
           <h3>{world.name}</h3>
           <p>{world.description}</p>
         </div>
@@ -578,7 +697,7 @@ function WorldCard({ world, index }) {
 }
 
 /* =========================================
-   WORLDS
+   WORLDS SECTION
 ========================================= */
 
 function Worlds() {
@@ -589,13 +708,21 @@ function Worlds() {
     offset: ["start 85%", "end 35%"],
   });
 
-  const fillHeight = useTransform(
+  const fillStop = useTransform(
     scrollYProgress,
     [0, 1],
     ["0%", "100%"]
   );
 
-  const fillBackgroundSize = useMotionTemplate`100% ${fillHeight}`;
+  const fillGradient = useMotionTemplate`
+    linear-gradient(
+      to bottom,
+      #b6ff6b 0%,
+      #b6ff6b ${fillStop},
+      #777777 ${fillStop},
+      #777777 100%
+    )
+  `;
 
   return (
     <section
@@ -614,15 +741,16 @@ function Worlds() {
             <span
               className="universe-scroll-fill"
               style={{
-                backgroundImage:
-                  "linear-gradient(to bottom, #b6ff6b, #b6ff6b)",
+                backgroundImage: fillGradient,
                 backgroundRepeat: "no-repeat",
-                backgroundSize: fillBackgroundSize,
+                backgroundSize: "100% 100%",
                 backgroundPosition: "top",
                 WebkitBackgroundClip: "text",
                 backgroundClip: "text",
                 color: "transparent",
-                WebkitTextStroke: "1px #b6ff6b",
+                WebkitTextFillColor: "transparent",
+                WebkitTextStroke:
+                  "1px rgba(182,255,107,0.65)",
               }}
             >
               universe.
@@ -650,13 +778,15 @@ function Worlds() {
 }
 
 /* =========================================
-   ABOUT + FOOTER
+   ABOUT
 ========================================= */
 
 function About() {
   return (
     <section className="about-section" id="about">
-      <span className="section-eyebrow">02 — THE IDEA</span>
+      <span className="section-eyebrow">
+        02 — THE IDEA
+      </span>
 
       <motion.h2
         initial={{ opacity: 0, y: 35 }}
@@ -685,6 +815,10 @@ function About() {
   );
 }
 
+/* =========================================
+   FOOTER
+========================================= */
+
 function Footer() {
   return (
     <footer className="footer" id="footer">
@@ -693,6 +827,7 @@ function Footer() {
           <a href="#top" className="brand footer-brand">
             artilic<span>.</span>
           </a>
+
           <p>THE VISUAL SIDE OF MUSIC.</p>
         </div>
 
@@ -702,7 +837,10 @@ function Footer() {
       </div>
 
       <div className="footer-bottom">
-        <span>© 2026 ARTILIC. AN INDEPENDENT CREATIVE PROJECT.</span>
+        <span>
+          © 2026 ARTILIC. AN INDEPENDENT CREATIVE PROJECT.
+        </span>
+
         <span>MADE FOR THE LOVE OF MUSIC.</span>
       </div>
     </footer>
@@ -718,6 +856,8 @@ export default function App() {
   const [spotifyTrack, setSpotifyTrack] = useState(null);
   const [spotifyLoading, setSpotifyLoading] = useState(false);
   const [spotifyError, setSpotifyError] = useState("");
+
+  /* Spotify callback */
 
   useEffect(() => {
     if (window.location.pathname !== "/callback") {
@@ -748,7 +888,9 @@ export default function App() {
           );
         }
       } finally {
-        if (!cancelled) setSpotifyLoading(false);
+        if (!cancelled) {
+          setSpotifyLoading(false);
+        }
       }
     }
 
@@ -758,6 +900,8 @@ export default function App() {
       cancelled = true;
     };
   }, []);
+
+  /* Spotify playback polling */
 
   useEffect(() => {
     if (!spotifyConnected) return;
@@ -790,24 +934,44 @@ export default function App() {
 
     fetchPlayback();
 
-    const timer = window.setInterval(fetchPlayback, 5000);
+    const timer = window.setInterval(
+      fetchPlayback,
+      5000
+    );
 
     const handleVisible = () => {
-      if (document.visibilityState === "visible") fetchPlayback();
+      if (document.visibilityState === "visible") {
+        fetchPlayback();
+      }
     };
 
     const handleFocus = () => fetchPlayback();
 
-    document.addEventListener("visibilitychange", handleVisible);
+    document.addEventListener(
+      "visibilitychange",
+      handleVisible
+    );
+
     window.addEventListener("focus", handleFocus);
 
     return () => {
       cancelled = true;
+
       window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", handleVisible);
-      window.removeEventListener("focus", handleFocus);
+
+      document.removeEventListener(
+        "visibilitychange",
+        handleVisible
+      );
+
+      window.removeEventListener(
+        "focus",
+        handleFocus
+      );
     };
   }, [spotifyConnected]);
+
+  /* Spotify actions */
 
   const handleConnectSpotify = async () => {
     setSpotifyError("");
@@ -828,6 +992,8 @@ export default function App() {
     setSpotifyError("");
     setSpotifyLoading(false);
   };
+
+  /* Homepage */
 
   return (
     <main id="top">
