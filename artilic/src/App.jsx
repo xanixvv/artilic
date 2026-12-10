@@ -1,20 +1,20 @@
+
 import { useEffect, useState, useRef } from "react";
 import {
   AnimatePresence,
   motion,
   useScroll,
   useTransform,
+  useMotionTemplate,
 } from "framer-motion";
 
 import {
   ArrowDown,
   ArrowUpRight,
-  ArrowRight,
   Menu,
   X,
   Sparkles,
   Music2,
-  LogOut,
 } from "lucide-react";
 
 import Experience from "./Experience";
@@ -193,7 +193,6 @@ function HeroArtwork({ spotifyTrack }) {
               )
           );
 
-        // Randomise the covers on each fresh page load.
         const shuffled = [...combined].sort(
           () => Math.random() - 0.5
         );
@@ -390,6 +389,67 @@ function HeroArtwork({ spotifyTrack }) {
 }
 
 /* =========================================
+   HERO
+========================================= */
+
+function Hero({
+  spotifyTrack,
+  spotifyConnected,
+  spotifyLoading,
+  onConnect,
+  onDisconnect,
+}) {
+  return (
+    <section className="hero">
+      <div className="hero-content">
+        <span className="hero-eyebrow">
+          A DIFFERENT WAY TO EXPERIENCE MUSIC
+        </span>
+
+        <h1>
+          MUSIC,
+          <br />
+          <span>BEYOND</span>
+          <br />
+          WORDS.
+        </h1>
+
+        <p>
+          Step inside your music. Discover lyrics as immersive visual
+          experiences.
+        </p>
+
+        <div className="hero-actions">
+          <a href="#worlds" className="hero-primary">
+            Explore the worlds <ArrowDown size={16} />
+          </a>
+
+          <button
+            className="hero-secondary"
+            onClick={spotifyConnected ? onDisconnect : onConnect}
+            disabled={spotifyLoading}
+          >
+            {spotifyLoading
+              ? "Connecting..."
+              : spotifyConnected
+                ? "Disconnect Spotify"
+                : "Connect Spotify"}
+          </button>
+        </div>
+
+        {spotifyTrack && (
+          <p className="hero-now-playing">
+            NOW PLAYING · {spotifyTrack.name} — {spotifyTrack.artists}
+          </p>
+        )}
+      </div>
+
+      <HeroArtwork spotifyTrack={spotifyTrack} />
+    </section>
+  );
+}
+
+/* =========================================
    WORLD CARD
 ========================================= */
 
@@ -517,6 +577,10 @@ function WorldCard({ world, index }) {
   );
 }
 
+/* =========================================
+   WORLDS
+========================================= */
+
 function Worlds() {
   const sectionRef = useRef(null);
 
@@ -530,6 +594,8 @@ function Worlds() {
     [0, 1],
     ["0%", "100%"]
   );
+
+  const fillBackgroundSize = useMotionTemplate`100% ${fillHeight}`;
 
   return (
     <section
@@ -551,8 +617,8 @@ function Worlds() {
                 backgroundImage:
                   "linear-gradient(to bottom, #b6ff6b, #b6ff6b)",
                 backgroundRepeat: "no-repeat",
-                backgroundSize: `100% ${fillHeight.get()}`,
-                backgroundPosition: "bottom",
+                backgroundSize: fillBackgroundSize,
+                backgroundPosition: "top",
                 WebkitBackgroundClip: "text",
                 backgroundClip: "text",
                 color: "transparent",
@@ -582,6 +648,7 @@ function Worlds() {
     </section>
   );
 }
+
 /* =========================================
    ABOUT + FOOTER
 ========================================= */
@@ -639,61 +706,6 @@ function Footer() {
         <span>MADE FOR THE LOVE OF MUSIC.</span>
       </div>
     </footer>
-  );
-}
-
-function Hero({
-  spotifyTrack,
-  spotifyConnected,
-  spotifyLoading,
-  onConnect,
-  onDisconnect,
-}) {
-  return (
-    <section className="hero">
-      <div className="hero-content">
-        <span className="hero-eyebrow">A DIFFERENT WAY TO EXPERIENCE MUSIC</span>
-
-        <h1>
-          MUSIC,
-          <br />
-          <span>BEYOND</span>
-          <br />
-          WORDS.
-        </h1>
-
-        <p>
-          Step inside your music. Discover lyrics as immersive visual
-          experiences.
-        </p>
-
-        <div className="hero-actions">
-          <a href="#worlds" className="hero-primary">
-            Explore the worlds <ArrowDown size={16} />
-          </a>
-
-          <button
-            className="hero-secondary"
-            onClick={spotifyConnected ? onDisconnect : onConnect}
-            disabled={spotifyLoading}
-          >
-            {spotifyLoading
-              ? "Connecting..."
-              : spotifyConnected
-                ? "Disconnect Spotify"
-                : "Connect Spotify"}
-          </button>
-        </div>
-
-        {spotifyTrack && (
-          <p className="hero-now-playing">
-            NOW PLAYING · {spotifyTrack.name} — {spotifyTrack.artists}
-          </p>
-        )}
-      </div>
-
-      <HeroArtwork spotifyTrack={spotifyTrack} />
-    </section>
   );
 }
 
@@ -836,19 +848,15 @@ export default function App() {
         `}
       </style>
 
-      <Navbar
-          spotifyError={spotifyError}
-        />
+      <Navbar spotifyError={spotifyError} />
 
-        <Hero
-          spotifyTrack={spotifyTrack}
-          spotifyConnected={spotifyConnected}
-          spotifyLoading={spotifyLoading}
-          onConnect={handleConnectSpotify}
-          onDisconnect={handleDisconnectSpotify}
-        />
-
-      <Hero spotifyTrack={spotifyTrack} />
+      <Hero
+        spotifyTrack={spotifyTrack}
+        spotifyConnected={spotifyConnected}
+        spotifyLoading={spotifyLoading}
+        onConnect={handleConnectSpotify}
+        onDisconnect={handleDisconnectSpotify}
+      />
 
       <Worlds />
 
