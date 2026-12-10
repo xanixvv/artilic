@@ -18,7 +18,6 @@ import {
   Sparkles,
   Languages,
   Orbit,
-  Headphones,
 } from "lucide-react";
 
 import { fetchTrackLyrics } from "./lyrics";
@@ -115,7 +114,6 @@ function getTheme(world) {
    A WORLD OF WORDS
 ========================================= */
 
-
 function AtlasExperience({ activeLine }) {
   const { lines, status } = useContext(LyricsContext);
 
@@ -162,9 +160,17 @@ function AtlasExperience({ activeLine }) {
           <div className="atlas-globe-longitudes" />
         </motion.div>
 
-        {/* The entire lyric orbit rotates around the globe. */}
+        {/* Lyrics are positioned around the globe, not stacked together. */}
         <motion.div
           className="atlas-word-orbits"
+          style={{
+            position: "absolute",
+            inset: 0,
+            width: "100%",
+            height: "100%",
+            zIndex: 5,
+            pointerEvents: "none",
+          }}
           animate={{ rotate: 360 }}
           transition={{
             duration: 55,
@@ -175,12 +181,24 @@ function AtlasExperience({ activeLine }) {
           {orbitWords.map((word, index) => {
             const angle = (360 / orbitWords.length) * index;
 
+            const radius =
+              orbitWords.length > 8
+                ? 205
+                : orbitWords.length > 5
+                  ? 225
+                  : 245;
+
             return (
               <motion.span
                 key={`${safeActive}-${index}-${word}`}
                 className={`atlas-orbit-word atlas-orbit-word-${index % 5}`}
                 style={{
+                  position: "absolute",
+                  left: "50%",
+                  top: "50%",
+                  whiteSpace: "nowrap",
                   "--word-angle": `${angle}deg`,
+                  transform: `translate(-50%, -50%) rotate(${angle}deg) translateY(-${radius}px) rotate(-${angle}deg)`,
                 }}
                 initial={{ opacity: 0, scale: 0.5 }}
                 animate={{ opacity: 1, scale: 1 }}
@@ -215,12 +233,10 @@ function AtlasExperience({ activeLine }) {
   );
 }
 
-
 /* =========================================
    02 — SIDE A
    THE RECORD IS THE CANVAS
 ========================================= */
-
 
 function SideAExperience({ activeLine }) {
   const { lines, status } = useContext(LyricsContext);
@@ -267,12 +283,107 @@ function SideAExperience({ activeLine }) {
             }}
           >
             <div className="sidea-record-grooves" />
+
             <div className="sidea-record-label">
               <Disc3 size={28} />
               <span>ARTILIC</span>
               <small>SIDE A</small>
             </div>
           </motion.div>
+
+          {/* Lyric installation now sits directly over the record. */}
+          <div
+            className="sidea-lyric-installation"
+            style={{
+              position: "absolute",
+              left: "50%",
+              top: "50%",
+              transform: "translate(-50%, -50%)",
+              width: "min(72vw, 520px)",
+              height: "min(72vw, 520px)",
+              maxWidth: "100%",
+              maxHeight: "100%",
+              zIndex: 6,
+              pointerEvents: "none",
+            }}
+          >
+            <span
+              className="sidea-lyric-kicker"
+              style={{
+                position: "absolute",
+                left: "50%",
+                top: "-28px",
+                transform: "translateX(-50%)",
+                whiteSpace: "nowrap",
+              }}
+            >
+              CURRENT PRESSING / LYRIC GROOVES
+            </span>
+
+            <div
+              className="sidea-lyric-rings"
+              style={{
+                position: "absolute",
+                inset: 0,
+                width: "100%",
+                height: "100%",
+              }}
+            >
+              {[0, 1, 2].map((ringIndex) => {
+                const ringWords = words
+                  .map((word, index) => ({ word, index }))
+                  .filter(({ index }) => index % 3 === ringIndex);
+
+                const radius =
+                  ringIndex === 0
+                    ? "22%"
+                    : ringIndex === 1
+                      ? "34%"
+                      : "44%";
+
+                return (
+                  <motion.div
+                    key={ringIndex}
+                    className={`sidea-lyric-ring sidea-lyric-ring-${ringIndex}`}
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      width: "100%",
+                      height: "100%",
+                    }}
+                    animate={{ rotate: ringIndex % 2 ? -360 : 360 }}
+                    transition={{
+                      duration: 32 + ringIndex * 13,
+                      repeat: Infinity,
+                      ease: "linear",
+                    }}
+                  >
+                    {ringWords.map(({ word, index }, wordIndex) => {
+                      const angle =
+                        (360 / Math.max(ringWords.length, 1)) * wordIndex;
+
+                      return (
+                        <span
+                          key={`${safeActive}-${index}`}
+                          className="sidea-ring-word"
+                          style={{
+                            position: "absolute",
+                            left: "50%",
+                            top: "50%",
+                            whiteSpace: "nowrap",
+                            "--word-angle": `${angle}deg`,
+                            transform: `translate(-50%, -50%) rotate(${angle}deg) translateY(-${radius}) rotate(-${angle}deg)`,
+                          }}
+                        >
+                          {word}
+                        </span>
+                      );
+                    })}
+                  </motion.div>
+                );
+              })}
+            </div>
+          </div>
 
           <motion.div
             className="sidea-tonearm"
@@ -283,50 +394,6 @@ function SideAExperience({ activeLine }) {
               ease: "easeInOut",
             }}
           />
-        </div>
-
-        <div className="sidea-lyric-installation">
-          <span className="sidea-lyric-kicker">
-            CURRENT PRESSING / LYRIC GROOVES
-          </span>
-
-          <div className="sidea-lyric-rings">
-            {[0, 1, 2].map((ringIndex) => {
-              const ringWords = words
-                .map((word, index) => ({ word, index }))
-                .filter(({ index }) => index % 3 === ringIndex);
-
-              return (
-                <motion.div
-                  key={ringIndex}
-                  className={`sidea-lyric-ring sidea-lyric-ring-${ringIndex}`}
-                  animate={{ rotate: ringIndex % 2 ? -360 : 360 }}
-                  transition={{
-                    duration: 32 + ringIndex * 13,
-                    repeat: Infinity,
-                    ease: "linear",
-                  }}
-                >
-                  {ringWords.map(({ word, index }, wordIndex) => {
-                    const angle =
-                      (360 / Math.max(ringWords.length, 1)) * wordIndex;
-
-                    return (
-                      <span
-                        key={`${safeActive}-${index}`}
-                        className="sidea-ring-word"
-                        style={{
-                          "--word-angle": `${angle}deg`,
-                        }}
-                      >
-                        {word}
-                      </span>
-                    );
-                  })}
-                </motion.div>
-              );
-            })}
-          </div>
         </div>
       </div>
 
@@ -344,6 +411,7 @@ function SideAExperience({ activeLine }) {
 /* =========================================
    03 — NOCTURNE
    CINEMA AFTER DARK
+   PRESERVED
 ========================================= */
 
 function NocturneExperience({ activeLine }) {
@@ -464,6 +532,7 @@ function NocturneExperience({ activeLine }) {
 /* =========================================
    04 — TYPEPLAY
    TYPOGRAPHY WITHOUT RULES
+   PRESERVED
 ========================================= */
 
 function TypeplayExperience({ activeLine }) {
@@ -584,14 +653,15 @@ function DaydreamExperience({ activeLine }) {
     ? currentLine.split(/\s+/).filter(Boolean)
     : ["DREAM", "A", "LITTLE", "LOUDER"];
 
+  // Keep the lyric composition below the heading.
   const positions = [
-    { x: -110, y: -60, rotate: -9 },
-    { x: 90, y: -90, rotate: 7 },
-    { x: -60, y: 90, rotate: 5 },
-    { x: 120, y: 65, rotate: -5 },
-    { x: 0, y: -130, rotate: 3 },
-    { x: -130, y: 20, rotate: -4 },
-    { x: 100, y: 120, rotate: 8 },
+    { x: -100, y: -20, rotate: -9 },
+    { x: 85, y: -15, rotate: 7 },
+    { x: -55, y: 25, rotate: 5 },
+    { x: 105, y: 28, rotate: -5 },
+    { x: 0, y: -5, rotate: 3 },
+    { x: -120, y: 5, rotate: -4 },
+    { x: 115, y: 10, rotate: 8 },
   ];
 
   return (
@@ -651,6 +721,16 @@ function DaydreamExperience({ activeLine }) {
           <motion.div
             key={safeActive}
             className="daydream-word-field"
+            style={{
+              position: "absolute",
+              top: "62%",
+              left: "50%",
+              width: "min(720px, 92%)",
+              height: "34%",
+              transform: "translateX(-50%)",
+              overflow: "visible",
+              zIndex: 4,
+            }}
           >
             {words.map((word, index) => {
               const position = positions[index % positions.length];
@@ -684,6 +764,11 @@ function DaydreamExperience({ activeLine }) {
                     type: "spring",
                     stiffness: 85,
                     damping: 11,
+                  }}
+                  style={{
+                    position: "relative",
+                    display: "inline-block",
+                    margin: "8px 12px",
                   }}
                 >
                   {word}
@@ -878,17 +963,11 @@ const hindiWordMap = {
   missing: "याद",
   miss: "याद",
   touch: "छुअन",
-  touch: "छुअन",
   fire: "आग",
-  rain: "बारिश",
-  tears: "आँसू",
   breathe: "साँस",
-  forever: "हमेशा",
   tomorrow: "कल",
   yesterday: "बीता कल",
   today: "आज",
-  eyes: "आँखें",
-  silence: "ख़ामोशी",
   silence: "ख़ामोशी",
   pain: "दर्द",
   happy: "ख़ुश",
@@ -967,11 +1046,16 @@ function HinglishExperience({ activeLine }) {
 
   const safeActive = Math.max(0, activeLine);
 
-  const selectedLines = isSynced && activeLine >= 0
+  // Always keep the current lyric and its neighbours in the visible window.
+  // This means the user never has to scroll to find the active lyric.
+  const selectedLines = lines.length
     ? lines
         .map((text, index) => ({ text, index }))
-        .filter(({ index }) => Math.abs(index - safeActive) <= 1)
-    : lines.slice(0, 4).map((text, index) => ({ text, index }));
+        .filter(({ index }) => {
+          if (activeLine < 0) return index < 3;
+          return Math.abs(index - safeActive) <= 1;
+        })
+    : [];
 
   return (
     <div className="world-layout hinglish-layout">
@@ -1030,43 +1114,54 @@ function HinglishExperience({ activeLine }) {
         </div>
 
         {selectedLines.length ? (
-          <div className="hinglish-lyrics-list">
-            {selectedLines.map(({ text, index }) => (
-              <motion.div
-                key={`${index}-${text}`}
-                className={`hinglish-lyric-line ${
-                  index === activeLine ? "is-active" : ""
-                }`}
-                initial={{ opacity: 0, y: 18 }}
-                animate={{
-                  opacity: isSynced
-                    ? index === activeLine ? 1 : 0.42
-                    : 1,
-                  y: 0,
-                }}
-                transition={{
-                  duration: 0.55,
-                  delay: 0.04,
-                }}
-              >
-                {showOriginal ? (
-                  <span className="hinglish-original-line">
-                    {text}
-                  </span>
-                ) : (
-                  <HinglishLyric
-                    line={text}
-                    lineIndex={index}
-                    active={index === activeLine}
-                  />
-                )}
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={`${safeActive}-${showOriginal}`}
+              className="hinglish-lyrics-list"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.25 }}
+              style={{
+                overflow: "hidden",
+              }}
+            >
+              {selectedLines.map(({ text, index }) => (
+                <motion.div
+                  key={`${index}-${text}`}
+                  className={`hinglish-lyric-line ${
+                    index === activeLine ? "is-active" : ""
+                  }`}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{
+                    opacity: index === activeLine ? 1 : 0.42,
+                    y: 0,
+                    scale: index === activeLine ? 1 : 0.98,
+                  }}
+                  transition={{
+                    duration: 0.35,
+                    delay: 0.035,
+                  }}
+                >
+                  {showOriginal ? (
+                    <span className="hinglish-original-line">
+                      {text}
+                    </span>
+                  ) : (
+                    <HinglishLyric
+                      line={text}
+                      lineIndex={index}
+                      active={index === activeLine}
+                    />
+                  )}
 
-                <span className="hinglish-line-number">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-              </motion.div>
-            ))}
-          </div>
+                  <span className="hinglish-line-number">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                </motion.div>
+              ))}
+            </motion.div>
+          </AnimatePresence>
         ) : (
           <p className="lyrics-empty-state">{status}</p>
         )}
@@ -1141,7 +1236,6 @@ export default function Experience({
   const theme = getTheme(activeWorld);
   const fallbackTrack = details[theme] || details.atlas;
 
-  // Fetch lyrics whenever the Spotify track changes.
   useEffect(() => {
     if (!spotifyConnected || !spotifyTrack?.name) {
       setLyricsLines([]);
@@ -1194,7 +1288,6 @@ export default function Experience({
     spotifyTrack?.duration_ms,
   ]);
 
-  // Listen for world-card clicks.
   useEffect(() => {
     const openExperience = (event) => {
       setActiveWorld(event.detail);
@@ -1208,7 +1301,6 @@ export default function Experience({
     };
   }, []);
 
-  // Estimate playback between Spotify snapshots.
   useEffect(() => {
     if (!spotifyTrack) {
       setPlaybackPosition(0);
@@ -1241,7 +1333,6 @@ export default function Experience({
     spotifyTrack?.duration_ms,
   ]);
 
-  // Select the active lyric using timestamps when available.
   useEffect(() => {
     if (!lyricsLines.length) {
       setActiveLine(-1);
@@ -1263,7 +1354,6 @@ export default function Experience({
       return;
     }
 
-    // Estimate the current line for unsynced lyrics.
     const duration = spotifyTrack?.duration_ms || 0;
 
     const estimatedIndex = duration
@@ -1284,7 +1374,6 @@ export default function Experience({
     spotifyTrack?.duration_ms,
   ]);
 
-  // Escape closes the experience.
   useEffect(() => {
     if (!activeWorld) return;
 

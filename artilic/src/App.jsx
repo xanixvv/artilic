@@ -11,10 +11,6 @@ import {
   Sparkles,
   Music2,
   LogOut,
-  Disc3,
-  Radio,
-  Headphones,
-  Languages,
 } from "lucide-react";
 
 import Experience from "./Experience";
@@ -30,35 +26,35 @@ import {
 const worlds = [
   {
     number: "01",
-    name: "The Archive",
+    name: "Atlas",
     description: "A collection of memories, fragments and moments.",
     category: "EDITORIAL / COLLAGE",
     className: "archive",
   },
   {
     number: "02",
-    name: "Vinyl Room",
+    name: "Side A",
     description: "Where music feels like it used to.",
     category: "ANALOG / RETRO",
     className: "vinyl",
   },
   {
     number: "03",
-    name: "After Hours",
+    name: "Nocturne",
     description: "For the songs that only make sense at night.",
     category: "CINEMATIC / DARK",
     className: "after-hours",
   },
   {
     number: "04",
-    name: "Y2K Frequency",
+    name: "Typeplay",
     description: "A little distortion never hurt anybody.",
     category: "DIGITAL / FUTURISTIC",
     className: "y2k",
   },
   {
     number: "05",
-    name: "Soft Focus",
+    name: "Daydream",
     description: "Somewhere between a dream and a memory.",
     category: "DREAMY / AMBIENT",
     className: "soft",
@@ -154,10 +150,6 @@ function Navbar({
           </button>
         )}
 
-        <a href="#worlds" className="nav-cta">
-          Enter Artilic <ArrowUpRight size={15} />
-        </a>
-
         <button
           className="mobile-menu"
           onClick={() => setMenuOpen(!menuOpen)}
@@ -180,20 +172,34 @@ function Navbar({
    HERO ARTWORK
 ========================================= */
 
-
 function HeroArtwork({ spotifyTrack }) {
   const [expanded, setExpanded] = useState(false);
 
   const recommendations = [
-    { title: "Midnight Memories", artist: "YOUR NEXT MOOD", tone: "folder-card-one" },
-    { title: "Somewhere Else", artist: "ON REPEAT", tone: "folder-card-two" },
-    { title: "Slow Motion", artist: "A LITTLE LATER", tone: "folder-card-three" },
-    { title: "Golden Hour", artist: "IN YOUR ROTATION", tone: "folder-card-four" },
+    {
+      title: "Midnight Memories",
+      artist: "YOUR NEXT MOOD",
+      tone: "folder-card-one",
+    },
+    {
+      title: "Somewhere Else",
+      artist: "ON REPEAT",
+      tone: "folder-card-two",
+    },
+    {
+      title: "Slow Motion",
+      artist: "A LITTLE LATER",
+      tone: "folder-card-three",
+    },
+    {
+      title: "Golden Hour",
+      artist: "IN YOUR ROTATION",
+      tone: "folder-card-four",
+    },
   ];
 
   const currentTitle = spotifyTrack?.name || "Your soundtrack";
   const currentArtist = spotifyTrack?.artists || "Connect Spotify to begin";
-
   const currentImage = spotifyTrack?.image;
 
   return (
@@ -245,9 +251,11 @@ function HeroArtwork({ spotifyTrack }) {
               <span className="folder-card-index">
                 0{index + 1}
               </span>
+
               <span className="folder-card-art">
                 {index === 0 ? "M." : index === 1 ? "S." : index === 2 ? "Ⅱ" : "✳"}
               </span>
+
               <span className="folder-card-title">{song.title}</span>
               <span className="folder-card-artist">{song.artist}</span>
             </motion.div>
@@ -637,7 +645,6 @@ export default function App() {
   const [spotifyLoading, setSpotifyLoading] = useState(false);
   const [spotifyError, setSpotifyError] = useState("");
 
-  // Restore a saved session or finish Spotify's OAuth callback.
   useEffect(() => {
     if (window.location.pathname !== "/callback") {
       setSpotifyConnected(hasSpotifySession());
@@ -678,7 +685,6 @@ export default function App() {
     };
   }, []);
 
-  // Poll Spotify, immediately refresh on focus, and avoid overlapping requests.
   useEffect(() => {
     if (!spotifyConnected) return;
 
@@ -751,6 +757,23 @@ export default function App() {
 
   return (
     <main id="top">
+      <style>
+        {`
+          .outline-word {
+            transition:
+              color 280ms ease,
+              -webkit-text-stroke 280ms ease,
+              text-shadow 280ms ease;
+          }
+
+          .outline-word:hover {
+            color: #b6ff6b;
+            -webkit-text-stroke: 1px #b6ff6b;
+            text-shadow: 0 0 28px rgba(182, 255, 107, 0.22);
+          }
+        `}
+      </style>
+
       <Navbar
         spotifyConnected={spotifyConnected}
         spotifyLoading={spotifyLoading}
