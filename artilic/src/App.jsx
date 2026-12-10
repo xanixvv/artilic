@@ -8,6 +8,14 @@ import {
 } from "framer-motion";
 
 import {
+  trackPageView,
+  trackWorldOpen,
+  trackSpotifyConnectStarted,
+  trackSpotifyConnectSuccess,
+  trackSpotifyDisconnect,
+} from "./analytics";
+
+import {
   ArrowDown,
   ArrowUpRight,
   ArrowRight,
@@ -93,6 +101,7 @@ const fadeUp = {
 };
 
 function openWorld(world) {
+  trackWorldOpen(world);
   window.dispatchEvent(
     new CustomEvent("artilic:open-world", {
       detail: world,
@@ -736,6 +745,10 @@ export default function App() {
   const [spotifyError, setSpotifyError] = useState("");
 
   useEffect(() => {
+  trackPageView();
+}, []);
+
+  useEffect(() => {
     if (window.location.pathname !== "/callback") {
       setSpotifyConnected(hasSpotifySession());
       return;
@@ -752,6 +765,7 @@ export default function App() {
 
         if (!cancelled && connected) {
           setSpotifyConnected(true);
+          trackSpotifyConnectSuccess();
         }
       } catch (error) {
         if (!cancelled) {
@@ -826,6 +840,7 @@ export default function App() {
   }, [spotifyConnected]);
 
   const handleConnectSpotify = async () => {
+    trackSpotifyConnectStarted();
     setSpotifyError("");
     setSpotifyLoading(true);
 
@@ -838,6 +853,7 @@ export default function App() {
   };
 
   const handleDisconnectSpotify = () => {
+    trackSpotifyDisconnect();
     disconnectSpotify();
     setSpotifyConnected(false);
     setSpotifyTrack(null);
