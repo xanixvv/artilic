@@ -1,3 +1,4 @@
+
 const CLIENT_ID = import.meta.env.VITE_SPOTIFY_CLIENT_ID?.trim();
 
 const REDIRECT_URI = (
@@ -9,6 +10,9 @@ const SCOPES = [
   "user-read-playback-state",
   "user-read-currently-playing",
   "user-modify-playback-state",
+  "user-read-recently-played",
+  "playlist-read-private",
+  "playlist-read-collaborative",
 ].join(" ");
 
 const TOKEN_KEY = "artilic_spotify_token";
@@ -19,9 +23,7 @@ function randomString(length = 64) {
   const characters =
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 
-  const values = crypto.getRandomValues(
-    new Uint8Array(length)
-  );
+  const values = crypto.getRandomValues(new Uint8Array(length));
 
   return Array.from(
     values,
@@ -31,15 +33,9 @@ function randomString(length = 64) {
 
 async function generateChallenge(verifier) {
   const data = new TextEncoder().encode(verifier);
+  const digest = await crypto.subtle.digest("SHA-256", data);
 
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    data
-  );
-
-  return btoa(
-    String.fromCharCode(...new Uint8Array(digest))
-  )
+  return btoa(String.fromCharCode(...new Uint8Array(digest)))
     .replace(/\+/g, "-")
     .replace(/\//g, "_")
     .replace(/=+$/, "");
@@ -48,24 +44,17 @@ async function generateChallenge(verifier) {
 function saveToken(data, existingRefreshToken = null) {
   const token = {
     access_token: data.access_token,
-    refresh_token:
-      data.refresh_token || existingRefreshToken,
-    expires_at:
-      Date.now() + data.expires_in * 1000,
+    refresh_token: data.refresh_token || existingRefreshToken,
+    expires_at: Date.now() + data.expires_in * 1000,
   };
 
-  localStorage.setItem(
-    TOKEN_KEY,
-    JSON.stringify(token)
-  );
+  localStorage.setItem(TOKEN_KEY, JSON.stringify(token));
 
   return token;
 }
 
 export function hasSpotifySession() {
-  return Boolean(
-    localStorage.getItem(TOKEN_KEY)
-  );
+  return Boolean(localStorage.getItem(TOKEN_KEY));
 }
 
 export async function connectSpotify() {
@@ -91,11 +80,6 @@ export async function connectSpotify() {
     code_challenge_method: "S256",
     code_challenge: challenge,
   });
-  console.log("Spotify redirect URI:", params.get("redirect_uri"));
-  console.log("Spotify client ID:", params.get("client_id"));
-  console.log("Spotify authorization URL:", 
-    `https://accounts.spotify.com/authorize?${params.toString()}`
-    );
 
   window.location.assign(
     `https://accounts.spotify.com/authorize?${params.toString()}`
@@ -103,9 +87,7 @@ export async function connectSpotify() {
 }
 
 export async function completeSpotifyCallback() {
-  const params = new URLSearchParams(
-    window.location.search
-  );
+  const params = new URLSearchParams(window.location.search);
 
   const code = params.get("code");
   const returnedState = params.get("state");
@@ -119,9 +101,7 @@ export async function completeSpotifyCallback() {
     );
   }
 
-  if (!code) {
-    return false;
-  }
+  if (!code) return false;
 
   const savedState = sessionStorage.getItem(STATE_KEY);
   const verifier = sessionStorage.getItem(VERIFIER_KEY);
@@ -151,8 +131,7 @@ export async function completeSpotifyCallback() {
     {
       method: "POST",
       headers: {
-        "Content-Type":
-          "application/x-www-form-urlencoded",
+        "Content-Type": "application/x-www-form-urlencoded",
       },
       body,
     }
@@ -172,11 +151,7 @@ export async function completeSpotifyCallback() {
   sessionStorage.removeItem(VERIFIER_KEY);
   sessionStorage.removeItem(STATE_KEY);
 
-  window.history.replaceState(
-    {},
-    document.title,
-    "/"
-  );
+  window.history.replaceState({}, document.title, "/");
 
   return true;
 }
@@ -200,8 +175,7 @@ async function refreshSpotifyToken(token) {
     {
       method: "POST",
       headers: {
-        "Content-Type":
-          "application/x-www-form-urlencoded",
+        "Content-Type": "application/x-www-form-urlencoded",
       },
       body,
     }
@@ -248,21 +222,25 @@ export async function getSpotifyAccessToken() {
   return refreshed.access_token;
 }
 
-export async function getSpotifyPlayback() {
+/* =========================================
+   SHARED SPOTIFY API REQUEST
+========================================= */
+
+async function spotifyRequest(endpoint, options = {}) {
   const accessToken = await getSpotifyAccessToken();
 
   const response = await fetch(
-    "https://api.spotify.com/v1/me/player",
+    `https://api.spotify.com/v1${endpoint}`,
     {
+      ...options,
       headers: {
         Authorization: `Bearer ${accessToken}`,
+        ...options.headers,
       },
     }
   );
 
-  if (response.status === 204) {
-    return null;
-  }
+  if (response.status === 204) return null;
 
   if (response.status === 401) {
     localStorage.removeItem(TOKEN_KEY);
@@ -272,20 +250,14 @@ export async function getSpotifyPlayback() {
   }
 
   if (response.status === 403) {
-  const errorData = await response.json().catch(() => ({}));
+    const errorData = await response.json().catch(() => ({}));
+    const message =
+      errorData?.error?.message ||
+      errorData?.message ||
+      "Spotify denied access to this information.";
 
-  const spotifyMessage =
-    errorData?.error?.message ||
-    errorData?.error_description ||
-    errorData?.message ||
-    "No additional details provided by Spotify.";
-
-  console.error("Spotify 403 response:", errorData);
-
-  throw new Error(
-    `Spotify access denied: ${spotifyMessage}`
-  );
-}
+    throw new Error(`Spotify access denied: ${message}`);
+  }
 
   if (response.status === 429) {
     throw new Error(
@@ -295,17 +267,21 @@ export async function getSpotifyPlayback() {
 
   if (!response.ok) {
     throw new Error(
-      `Spotify playback request failed (${response.status}).`
+      `Spotify request failed (${response.status}).`
     );
   }
 
-  const data = await response.json();
+  return response.json();
+}
 
-  if (!data.item) {
-    return null;
-  }
+/* =========================================
+   TRACK NORMALIZATION
+========================================= */
 
-  const item = data.item;
+function normalizeTrack(item) {
+  if (!item || !item.id) return null;
+
+  const album = item.album;
 
   return {
     id: item.id,
@@ -313,16 +289,136 @@ export async function getSpotifyPlayback() {
     artists: item.artists
       ?.map((artist) => artist.name)
       .join(", "),
-    album: item.album?.name,
-    image:
-      item.album?.images?.[0]?.url || null,
+    album: album?.name || "",
+    image: album?.images?.[0]?.url || null,
+    url: item.external_urls?.spotify || null,
     duration_ms: item.duration_ms || 0,
+  };
+}
+
+/* =========================================
+   CURRENT PLAYBACK
+========================================= */
+
+export async function getSpotifyPlayback() {
+  const data = await spotifyRequest("/me/player");
+
+  if (!data?.item) return null;
+
+  return {
+    ...normalizeTrack(data.item),
     progress_ms: data.progress_ms || 0,
     is_playing: data.is_playing,
-    url: item.external_urls?.spotify || null,
     device: data.device?.name || null,
   };
 }
+
+/* =========================================
+   RECENTLY PLAYED TRACKS
+========================================= */
+
+export async function getRecentlyPlayedTracks(limit = 20) {
+  const safeLimit = Math.min(Math.max(Number(limit) || 20, 1), 50);
+
+  const params = new URLSearchParams({
+    limit: String(safeLimit),
+  });
+
+  const data = await spotifyRequest(
+    `/me/player/recently-played?${params.toString()}`
+  );
+
+  if (!data?.items) return [];
+
+  return data.items
+    .map((entry) => ({
+      ...normalizeTrack(entry.track),
+      played_at: entry.played_at,
+    }))
+    .filter((track) => track?.image);
+}
+
+/* =========================================
+   UNIQUE ALBUMS FROM RECENT LISTENING
+========================================= */
+
+export async function getRecentlyPlayedAlbums(limit = 20) {
+  const tracks = await getRecentlyPlayedTracks(limit);
+  const albums = new Map();
+
+  tracks.forEach((track) => {
+    const key = track.album || track.id;
+
+    if (!albums.has(key)) {
+      albums.set(key, {
+        id: track.id,
+        title: track.album,
+        artist: track.artists,
+        image: track.image,
+        url: track.url,
+      });
+    }
+  });
+
+  return Array.from(albums.values());
+}
+
+/* =========================================
+   USER PLAYLISTS
+========================================= */
+
+export async function getCurrentUserPlaylists(limit = 50) {
+  const safeLimit = Math.min(Math.max(Number(limit) || 50, 1), 50);
+
+  const params = new URLSearchParams({
+    limit: String(safeLimit),
+  });
+
+  const data = await spotifyRequest(
+    `/me/playlists?${params.toString()}`
+  );
+
+  if (!data?.items) return [];
+
+  return data.items.map((playlist) => ({
+    id: playlist.id,
+    name: playlist.name,
+    description: playlist.description || "",
+    image: playlist.images?.[0]?.url || null,
+    total_tracks: playlist.items?.total ?? playlist.tracks?.total ?? 0,
+    url: playlist.external_urls?.spotify || null,
+  }));
+}
+
+/* =========================================
+   TRACKS FROM A SELECTED PLAYLIST
+========================================= */
+
+export async function getPlaylistTracks(playlistId, limit = 50) {
+  if (!playlistId) {
+    throw new Error("A playlist must be selected.");
+  }
+
+  const safeLimit = Math.min(Math.max(Number(limit) || 50, 1), 50);
+
+  const params = new URLSearchParams({
+    limit: String(safeLimit),
+  });
+
+  const data = await spotifyRequest(
+    `/playlists/${encodeURIComponent(playlistId)}/items?${params.toString()}`
+  );
+
+  if (!data?.items) return [];
+
+  return data.items
+    .map((entry) => normalizeTrack(entry.item || entry.track))
+    .filter((track) => track?.image);
+}
+
+/* =========================================
+   DISCONNECT
+========================================= */
 
 export function disconnectSpotify() {
   localStorage.removeItem(TOKEN_KEY);
@@ -330,6 +426,9 @@ export function disconnectSpotify() {
   sessionStorage.removeItem(STATE_KEY);
 }
 
+/* =========================================
+   PLAYBACK CONTROLS
+========================================= */
 
 export async function controlSpotifyPlayback(action) {
   if (!["play", "pause"].includes(action)) {
@@ -354,11 +453,15 @@ export async function controlSpotifyPlayback(action) {
 
   if (response.status === 401) {
     localStorage.removeItem(TOKEN_KEY);
-    throw new Error("Spotify session expired. Please reconnect.");
+    throw new Error(
+      "Spotify session expired. Please reconnect."
+    );
   }
 
   if (response.status === 404) {
-    throw new Error("No active Spotify playback device was found.");
+    throw new Error(
+      "No active Spotify playback device was found."
+    );
   }
 
   if (response.status === 403) {
@@ -368,8 +471,12 @@ export async function controlSpotifyPlayback(action) {
   }
 
   if (response.status === 429) {
-    throw new Error("Spotify is receiving too many requests. Try again shortly.");
+    throw new Error(
+      "Spotify is receiving too many requests. Try again shortly."
+    );
   }
 
-  throw new Error(`Spotify playback control failed (${response.status}).`);
+  throw new Error(
+    `Spotify playback control failed (${response.status}).`
+  );
 }

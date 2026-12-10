@@ -1959,3 +1959,22 @@ button {
     font-size: 9px;
   }
 }
+
+.universe-word {
+  position: relative;
+  display: inline-block;
+}
+
+.universe-base {
+  display: inline-block;
+}
+
+.universe-green {
+  position: absolute;
+  inset: 0;
+  display: inline-block;
+  white-space: nowrap;
+  color: #b6ff6b;
+  pointer-events: none;
+  -webkit-text-stroke: 0 !important;
+}

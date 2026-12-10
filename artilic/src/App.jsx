@@ -607,32 +607,33 @@ function WorldCard({ world, index }) {
    WORLDS + SCROLL FILL
 ========================================= */
 
+
 function Worlds() {
-  const universeRef = useRef(null);
+  const sectionRef = useRef(null);
 
   const { scrollYProgress } = useScroll({
-    target: universeRef,
-    offset: ["start 0.85", "end 0.35"],
+    target: sectionRef,
+    offset: ["start 0.9", "end 0.2"],
   });
 
-  // Reveal the green layer from the top down as the user scrolls.
   const greenClip = useTransform(
     scrollYProgress,
     [0, 1],
-    [
-      "inset(0 0 100% 0)",
-      "inset(0 0 0% 0)",
-    ]
+    ["inset(0 0 100% 0)", "inset(0 0 0% 0)"]
   );
 
   return (
-    <section className="worlds-section" id="worlds">
+    <section
+      className="worlds-section"
+      id="worlds"
+      ref={sectionRef}
+    >
       <div className="section-heading">
         <div>
           <span className="section-eyebrow">01 — THE COLLECTION</span>
           <h2>
             Choose your{" "}
-            <span className="universe-word" ref={universeRef}>
+            <span className="universe-word">
               <span className="universe-base">universe.</span>
               <motion.span
                 className="universe-green"
@@ -653,7 +654,11 @@ function Worlds() {
 
       <div className="worlds-grid">
         {worlds.map((world, index) => (
-          <WorldCard key={world.number} world={world} index={index} />
+          <WorldCard
+            key={world.number}
+            world={world}
+            index={index}
+          />
         ))}
       </div>
     </section>
