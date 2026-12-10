@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import {
   AnimatePresence,
   motion,
@@ -38,7 +38,7 @@ const worlds = [
   },
   {
     number: "02",
-    name: "Side A",
+    name: "Vinyl",
     description: "Where music feels like it used to.",
     category: "ANALOG / RETRO",
     className: "vinyl",
@@ -146,29 +146,78 @@ function Navbar({ spotifyError }) {
 
 function HeroArtwork({ spotifyTrack }) {
   const [expanded, setExpanded] = useState(false);
+  const [albums, setAlbums] = useState([]);
 
-  const recommendations = [
-    {
-      title: "Midnight Memories",
-      artist: "YOUR NEXT MOOD",
-      tone: "folder-card-one",
-    },
-    {
-      title: "Somewhere Else",
-      artist: "ON REPEAT",
-      tone: "folder-card-two",
-    },
-    {
-      title: "Slow Motion",
-      artist: "A LITTLE LATER",
-      tone: "folder-card-three",
-    },
-    {
-      title: "Golden Hour",
-      artist: "IN YOUR ROTATION",
-      tone: "folder-card-four",
-    },
-  ];
+  // Fetch real album artwork from several artists.
+  useEffect(() => {
+    let cancelled = false;
+
+    const artists = [
+      "The Weeknd",
+      "Frank Ocean",
+      "SZA",
+      "Travis Scott",
+      "Billie Eilish",
+      "Lana Del Rey",
+      "Tyler The Creator",
+      "Radiohead",
+    ];
+
+    async function fetchAlbums() {
+      try {
+        const results = await Promise.all(
+          artists.map(async (artist) => {
+            const params = new URLSearchParams({
+              term: artist,
+              entity: "album",
+              attribute: "artistTerm",
+              limit: "8",
+            });
+
+            const response = await fetch(
+              `https://itunes.apple.com/search?${params}`
+            );
+
+            if (!response.ok) return [];
+
+            const data = await response.json();
+
+            return (data.results || [])
+              .filter((album) => album.artworkUrl100)
+              .map((album) => ({
+                id: album.collectionId,
+                title: album.collectionName,
+                artist: album.artistName,
+                image: album.artworkUrl100.replace(
+                  "100x100bb",
+                  "600x600bb"
+                ),
+              }));
+          })
+        );
+
+        if (cancelled) return;
+
+        const uniqueAlbums = new Map();
+
+        results.flat().forEach((album) => {
+          if (!uniqueAlbums.has(album.id)) {
+            uniqueAlbums.set(album.id, album);
+          }
+        });
+
+        setAlbums(Array.from(uniqueAlbums.values()).slice(0, 4));
+      } catch (error) {
+        console.error("Could not load album artwork:", error);
+      }
+    }
+
+    fetchAlbums();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const currentTitle = spotifyTrack?.name || "Your soundtrack";
   const currentArtist = spotifyTrack?.artists || "Connect Spotify to begin";
@@ -199,10 +248,10 @@ function HeroArtwork({ spotifyTrack }) {
         </span>
 
         <div className="music-folder-cards">
-          {recommendations.map((song, index) => (
+          {albums.map((album, index) => (
             <motion.div
-              key={song.title}
-              className={`music-folder-card ${song.tone}`}
+              key={album.id}
+              className="music-folder-card folder-real-album"
               animate={{
                 x: expanded
                   ? (index - 1.5) * 78
@@ -220,16 +269,20 @@ function HeroArtwork({ spotifyTrack }) {
               }}
               style={{ zIndex: index + 1 }}
             >
-              <span className="folder-card-index">
-                0{index + 1}
-              </span>
+              <img
+                className="folder-album-image"
+                src={album.image}
+                alt={`${album.title} by ${album.artist}`}
+                loading="lazy"
+              />
 
-              <span className="folder-card-art">
-                {index === 0 ? "M." : index === 1 ? "S." : index === 2 ? "Ⅱ" : "✳"}
-              </span>
-
-              <span className="folder-card-title">{song.title}</span>
-              <span className="folder-card-artist">{song.artist}</span>
+              <div className="folder-album-overlay">
+                <span className="folder-card-index">
+                  0{index + 1}
+                </span>
+                <strong>{album.title}</strong>
+                <small>{album.artist}</small>
+              </div>
             </motion.div>
           ))}
 
@@ -321,7 +374,13 @@ function HeroArtwork({ spotifyTrack }) {
    HERO
 ========================================= */
 
-function Hero({ spotifyTrack }) {
+function Hero({
+  spotifyTrack,
+  spotifyConnected,
+  spotifyLoading,
+  onConnect,
+  onDisconnect,
+}) {
   return (
     <section className="hero">
       <div className="hero-grid" />
@@ -364,9 +423,32 @@ function Hero({ spotifyTrack }) {
               Explore the worlds <ArrowUpRight size={17} />
             </a>
 
-            <a href="#about" className="button-text">
-              Discover Artilic <ArrowRight size={16} />
-            </a>
+            <button
+              type="button"
+              className={`button-spotify ${
+                spotifyConnected ? "spotify-is-connected" : ""
+              }`}
+              onClick={spotifyConnected ? onDisconnect : onConnect}
+              disabled={spotifyLoading}
+            >
+              {spotifyLoading ? (
+                <>
+                  <span className="spotify-spinner" />
+                  Connecting...
+                </>
+              ) : spotifyConnected ? (
+                <>
+                  <LogOut size={16} />
+                  Disconnect Spotify
+                </>
+              ) : (
+                <>
+                  <Music2 size={17} />
+                  Connect Spotify
+                  <ArrowRight size={15} />
+                </>
+              )}
+            </button>
           </motion.div>
         </motion.div>
 
@@ -444,7 +526,7 @@ function WorldCard({ world, index }) {
               <div className="record-label" />
             </motion.div>
 
-            <div className="vinyl-sleeve">SIDE<br />A.</div>
+            <div className="vinyl-sleeve">VINYL.</div>
           </div>
         )}
 
@@ -521,14 +603,45 @@ function WorldCard({ world, index }) {
   );
 }
 
+/* =========================================
+   WORLDS + SCROLL FILL
+========================================= */
+
 function Worlds() {
+  const universeRef = useRef(null);
+
+  const { scrollYProgress } = useScroll({
+    target: universeRef,
+    offset: ["start 0.85", "end 0.35"],
+  });
+
+  // Reveal the green layer from the top down as the user scrolls.
+  const greenClip = useTransform(
+    scrollYProgress,
+    [0, 1],
+    [
+      "inset(0 0 100% 0)",
+      "inset(0 0 0% 0)",
+    ]
+  );
+
   return (
     <section className="worlds-section" id="worlds">
       <div className="section-heading">
         <div>
           <span className="section-eyebrow">01 — THE COLLECTION</span>
           <h2>
-            Choose your <span>universe.</span>
+            Choose your{" "}
+            <span className="universe-word" ref={universeRef}>
+              <span className="universe-base">universe.</span>
+              <motion.span
+                className="universe-green"
+                style={{ clipPath: greenClip }}
+                aria-hidden="true"
+              >
+                universe.
+              </motion.span>
+            </span>
           </h2>
         </div>
 
@@ -746,15 +859,15 @@ export default function App() {
         `}
       </style>
 
-      <Navbar
+      <Navbar spotifyError={spotifyError} />
+
+      <Hero
+        spotifyTrack={spotifyTrack}
         spotifyConnected={spotifyConnected}
         spotifyLoading={spotifyLoading}
-        spotifyError={spotifyError}
         onConnect={handleConnectSpotify}
         onDisconnect={handleDisconnectSpotify}
       />
-
-      <Hero spotifyTrack={spotifyTrack} />
 
       <Worlds />
 
