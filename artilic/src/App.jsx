@@ -642,6 +642,61 @@ function Footer() {
   );
 }
 
+function Hero({
+  spotifyTrack,
+  spotifyConnected,
+  spotifyLoading,
+  onConnect,
+  onDisconnect,
+}) {
+  return (
+    <section className="hero">
+      <div className="hero-content">
+        <span className="hero-eyebrow">A DIFFERENT WAY TO EXPERIENCE MUSIC</span>
+
+        <h1>
+          MUSIC,
+          <br />
+          <span>BEYOND</span>
+          <br />
+          WORDS.
+        </h1>
+
+        <p>
+          Step inside your music. Discover lyrics as immersive visual
+          experiences.
+        </p>
+
+        <div className="hero-actions">
+          <a href="#worlds" className="hero-primary">
+            Explore the worlds <ArrowDown size={16} />
+          </a>
+
+          <button
+            className="hero-secondary"
+            onClick={spotifyConnected ? onDisconnect : onConnect}
+            disabled={spotifyLoading}
+          >
+            {spotifyLoading
+              ? "Connecting..."
+              : spotifyConnected
+                ? "Disconnect Spotify"
+                : "Connect Spotify"}
+          </button>
+        </div>
+
+        {spotifyTrack && (
+          <p className="hero-now-playing">
+            NOW PLAYING · {spotifyTrack.name} — {spotifyTrack.artists}
+          </p>
+        )}
+      </div>
+
+      <HeroArtwork spotifyTrack={spotifyTrack} />
+    </section>
+  );
+}
+
 /* =========================================
    MAIN APP + SPOTIFY
 ========================================= */
