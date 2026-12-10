@@ -44,7 +44,7 @@ const details = {
     artist: "Artilic Demo Artist",
   },
   "side-a": {
-    label: "SIDE A",
+    label: "VINYL",
     track: "A Side of Memories",
     artist: "Artilic Demo Artist",
   },
@@ -138,19 +138,31 @@ function AtlasExperience({ activeLine }) {
         <motion.div
           className="atlas-orbit atlas-orbit-one"
           animate={{ rotate: 360 }}
-          transition={{ duration: 42, repeat: Infinity, ease: "linear" }}
+          transition={{
+            duration: 42,
+            repeat: Infinity,
+            ease: "linear",
+          }}
         />
 
         <motion.div
           className="atlas-orbit atlas-orbit-two"
           animate={{ rotate: -360 }}
-          transition={{ duration: 58, repeat: Infinity, ease: "linear" }}
+          transition={{
+            duration: 58,
+            repeat: Infinity,
+            ease: "linear",
+          }}
         />
 
         <motion.div
           className="atlas-globe"
           animate={{ rotate: 360 }}
-          transition={{ duration: 100, repeat: Infinity, ease: "linear" }}
+          transition={{
+            duration: 100,
+            repeat: Infinity,
+            ease: "linear",
+          }}
         >
           <div className="atlas-globe-highlight" />
           <div className="atlas-globe-land atlas-land-one" />
@@ -160,60 +172,109 @@ function AtlasExperience({ activeLine }) {
           <div className="atlas-globe-longitudes" />
         </motion.div>
 
-        {/* Lyrics are positioned around the globe, not stacked together. */}
-        <motion.div
-          className="atlas-word-orbits"
-          style={{
-            position: "absolute",
-            inset: 0,
-            width: "100%",
-            height: "100%",
-            zIndex: 5,
-            pointerEvents: "none",
-          }}
-          animate={{ rotate: 360 }}
-          transition={{
-            duration: 55,
-            repeat: Infinity,
-            ease: "linear",
-          }}
-        >
-          {orbitWords.map((word, index) => {
-            const angle = (360 / orbitWords.length) * index;
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={safeActive}
+            className="atlas-word-orbits"
+            initial={{
+              opacity: 0,
+              scale: 0.85,
+              rotateY: -35,
+            }}
+            animate={{
+              opacity: 1,
+              scale: 1,
+              rotateY: 360,
+            }}
+            exit={{
+              opacity: 0,
+              scale: 0.8,
+              rotateY: 35,
+            }}
+            transition={{
+              opacity: { duration: 0.5 },
+              scale: { duration: 0.8 },
+              rotateY: {
+                duration: 55,
+                repeat: Infinity,
+                ease: "linear",
+              },
+            }}
+            style={{
+              position: "absolute",
+              inset: 0,
+              width: "100%",
+              height: "100%",
+              perspective: "1000px",
+              transformStyle: "preserve-3d",
+              zIndex: 5,
+              pointerEvents: "none",
+            }}
+          >
+            {orbitWords.map((word, index) => {
+              const count = Math.max(orbitWords.length, 1);
 
-            const radius =
-              orbitWords.length > 8
-                ? 205
-                : orbitWords.length > 5
-                  ? 225
-                  : 245;
+              // A spiral that wraps around the globe.
+              const angle = (index / count) * 540;
 
-            return (
-              <motion.span
-                key={`${safeActive}-${index}-${word}`}
-                className={`atlas-orbit-word atlas-orbit-word-${index % 5}`}
-                style={{
-                  position: "absolute",
-                  left: "50%",
-                  top: "50%",
-                  whiteSpace: "nowrap",
-                  "--word-angle": `${angle}deg`,
-                  transform: `translate(-50%, -50%) rotate(${angle}deg) translateY(-${radius}px) rotate(-${angle}deg)`,
-                }}
-                initial={{ opacity: 0, scale: 0.5 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{
-                  duration: 0.7,
-                  delay: index * 0.04,
-                  type: "spring",
-                  stiffness: 80,
-                }}
-              >
-                {word}
-              </motion.span>
-            );
-          })}
-        </motion.div>
+              // Spread words vertically over the globe.
+              const vertical =
+                count === 1
+                  ? 0
+                  : (index / (count - 1) - 0.5) * 190;
+
+              const depth = 175;
+
+              // Different apparent depths create the 3D effect.
+              const depthFactor =
+                Math.cos((angle * Math.PI) / 180);
+
+              const front = depthFactor > 0;
+
+              return (
+                <motion.span
+                  key={`${safeActive}-${index}-${word}`}
+                  className={`atlas-orbit-word atlas-orbit-word-${index % 5}`}
+                  initial={{
+                    opacity: 0,
+                    scale: 0.5,
+                  }}
+                  animate={{
+                    opacity: front ? 1 : 0.3,
+                    scale: front ? 1 : 0.82,
+                  }}
+                  transition={{
+                    duration: 0.7,
+                    delay: index * 0.055,
+                  }}
+                  style={{
+                    position: "absolute",
+                    left: "50%",
+                    top: "50%",
+                    whiteSpace: "nowrap",
+                    transform: `
+                      translate(-50%, -50%)
+                      rotateY(${angle}deg)
+                      translateZ(${depth}px)
+                      translateY(${vertical}px)
+                    `,
+                    transformStyle: "preserve-3d",
+                    backfaceVisibility: "visible",
+                    zIndex: front ? 5 : 1,
+                    textShadow: front
+                      ? "0 0 18px rgba(182,255,107,0.35)"
+                      : "0 2px 8px rgba(0,0,0,0.8)",
+                    filter: front
+                      ? "brightness(1)"
+                      : "brightness(0.55)",
+                  }}
+                >
+                  {word}
+                </motion.span>
+              );
+            })}
+          </motion.div>
+        </AnimatePresence>
 
         <div className="atlas-center-label">
           <Orbit size={15} />
@@ -247,6 +308,8 @@ function SideAExperience({ activeLine }) {
   const words = currentLine
     ? currentLine.split(/\s+/).filter(Boolean)
     : ["LET", "THE", "RECORD", "SPIN"];
+
+  const ringSizes = [22, 33, 43];
 
   return (
     <div className="world-layout sidea-layout">
@@ -287,11 +350,10 @@ function SideAExperience({ activeLine }) {
             <div className="sidea-record-label">
               <Disc3 size={28} />
               <span>ARTILIC</span>
-              <small>SIDE A</small>
+              <small>VINYL</small>
             </div>
           </motion.div>
 
-          {/* Lyric installation now sits directly over the record. */}
           <div
             className="sidea-lyric-installation"
             style={{
@@ -300,9 +362,7 @@ function SideAExperience({ activeLine }) {
               top: "50%",
               transform: "translate(-50%, -50%)",
               width: "min(72vw, 520px)",
-              height: "min(72vw, 520px)",
-              maxWidth: "100%",
-              maxHeight: "100%",
+              aspectRatio: "1 / 1",
               zIndex: 6,
               pointerEvents: "none",
             }}
@@ -320,69 +380,92 @@ function SideAExperience({ activeLine }) {
               CURRENT PRESSING / LYRIC GROOVES
             </span>
 
-            <div
-              className="sidea-lyric-rings"
-              style={{
-                position: "absolute",
-                inset: 0,
-                width: "100%",
-                height: "100%",
-              }}
-            >
-              {[0, 1, 2].map((ringIndex) => {
-                const ringWords = words
-                  .map((word, index) => ({ word, index }))
-                  .filter(({ index }) => index % 3 === ringIndex);
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={safeActive}
+                className="sidea-lyric-rings"
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.9 }}
+                transition={{ duration: 0.45 }}
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  width: "100%",
+                  height: "100%",
+                }}
+              >
+                {[0, 1, 2].map((ringIndex) => {
+                  const ringWords = words
+                    .map((word, index) => ({ word, index }))
+                    .filter(({ index }) => index % 3 === ringIndex);
 
-                const radius =
-                  ringIndex === 0
-                    ? "22%"
-                    : ringIndex === 1
-                      ? "34%"
-                      : "44%";
+                  const radius = ringSizes[ringIndex];
 
-                return (
-                  <motion.div
-                    key={ringIndex}
-                    className={`sidea-lyric-ring sidea-lyric-ring-${ringIndex}`}
-                    style={{
-                      position: "absolute",
-                      inset: 0,
-                      width: "100%",
-                      height: "100%",
-                    }}
-                    animate={{ rotate: ringIndex % 2 ? -360 : 360 }}
-                    transition={{
-                      duration: 32 + ringIndex * 13,
-                      repeat: Infinity,
-                      ease: "linear",
-                    }}
-                  >
-                    {ringWords.map(({ word, index }, wordIndex) => {
-                      const angle =
-                        (360 / Math.max(ringWords.length, 1)) * wordIndex;
+                  return (
+                    <motion.div
+                      key={ringIndex}
+                      className={`sidea-lyric-ring sidea-lyric-ring-${ringIndex}`}
+                      animate={{
+                        rotate: ringIndex % 2 === 0 ? 360 : -360,
+                      }}
+                      transition={{
+                        duration: 45 + ringIndex * 12,
+                        repeat: Infinity,
+                        ease: "linear",
+                      }}
+                      style={{
+                        position: "absolute",
+                        inset: 0,
+                        width: "100%",
+                        height: "100%",
+                      }}
+                    >
+                      {ringWords.map(({ word, index }, wordIndex) => {
+                        const angle =
+                          (360 / Math.max(ringWords.length, 1)) *
+                          wordIndex;
 
-                      return (
-                        <span
-                          key={`${safeActive}-${index}`}
-                          className="sidea-ring-word"
-                          style={{
-                            position: "absolute",
-                            left: "50%",
-                            top: "50%",
-                            whiteSpace: "nowrap",
-                            "--word-angle": `${angle}deg`,
-                            transform: `translate(-50%, -50%) rotate(${angle}deg) translateY(-${radius}) rotate(-${angle}deg)`,
-                          }}
-                        >
-                          {word}
-                        </span>
-                      );
-                    })}
-                  </motion.div>
-                );
-              })}
-            </div>
+                        const radians = (angle * Math.PI) / 180;
+
+                        const x = Math.cos(radians) * radius;
+                        const y = Math.sin(radians) * radius;
+
+                        return (
+                          <motion.span
+                            key={`${safeActive}-${index}`}
+                            className="sidea-ring-word"
+                            initial={{
+                              opacity: 0,
+                              scale: 0.5,
+                            }}
+                            animate={{
+                              opacity: 1,
+                              scale: 1,
+                            }}
+                            transition={{
+                              duration: 0.5,
+                              delay: wordIndex * 0.045,
+                            }}
+                            style={{
+                              position: "absolute",
+                              left: `${50 + x}%`,
+                              top: `${50 + y}%`,
+                              transform: `translate(-50%, -50%) rotate(${angle + 90}deg)`,
+                              whiteSpace: "nowrap",
+                              transformOrigin: "center",
+                              textShadow: "0 0 10px rgba(0,0,0,0.9)",
+                            }}
+                          >
+                            {word}
+                          </motion.span>
+                        );
+                      })}
+                    </motion.div>
+                  );
+                })}
+              </motion.div>
+            </AnimatePresence>
           </div>
 
           <motion.div
@@ -398,7 +481,7 @@ function SideAExperience({ activeLine }) {
       </div>
 
       <div className="sidea-footer">
-        <span>NOW PLAYING / SIDE A</span>
+        <span>NOW PLAYING / VINYL</span>
         <span>MADE TO BE FELT, NOT SKIPPED.</span>
         {!lines.length && (
           <span className="sidea-status">{status}</span>

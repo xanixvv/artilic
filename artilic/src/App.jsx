@@ -1,6 +1,10 @@
-
-import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { useEffect, useState, useRef } from "react";
+import {
+  AnimatePresence,
+  motion,
+  useScroll,
+  useTransform,
+} from "framer-motion";
 
 import {
   ArrowDown,
@@ -33,7 +37,7 @@ const worlds = [
   },
   {
     number: "02",
-    name: "Side A",
+    name: "Vinyl",
     description: "Where music feels like it used to.",
     category: "ANALOG / RETRO",
     className: "vinyl",
@@ -99,13 +103,7 @@ function openWorld(world) {
    NAVBAR
 ========================================= */
 
-function Navbar({
-  spotifyConnected,
-  spotifyLoading,
-  spotifyError,
-  onConnect,
-  onDisconnect,
-}) {
+function Navbar({ spotifyError }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   const closeMenu = () => setMenuOpen(false);
@@ -123,33 +121,6 @@ function Navbar({
       </nav>
 
       <div className="nav-right">
-        {spotifyConnected ? (
-          <div className="spotify-nav-connected">
-            <span className="spotify-nav-dot" />
-            <span className="spotify-nav-label">SPOTIFY CONNECTED</span>
-
-            <button
-              className="spotify-nav-disconnect"
-              onClick={onDisconnect}
-              title="Disconnect Spotify"
-              aria-label="Disconnect Spotify"
-            >
-              <LogOut size={14} />
-            </button>
-          </div>
-        ) : (
-          <button
-            className="spotify-nav-connect"
-            onClick={onConnect}
-            disabled={spotifyLoading}
-          >
-            <Music2 size={15} />
-            <span>
-              {spotifyLoading ? "CONNECTING..." : "CONNECT SPOTIFY"}
-            </span>
-          </button>
-        )}
-
         <button
           className="mobile-menu"
           onClick={() => setMenuOpen(!menuOpen)}
@@ -174,33 +145,85 @@ function Navbar({
 
 function HeroArtwork({ spotifyTrack }) {
   const [expanded, setExpanded] = useState(false);
+  const [albumCovers, setAlbumCovers] = useState([]);
 
-  const recommendations = [
-    {
-      title: "Midnight Memories",
-      artist: "YOUR NEXT MOOD",
-      tone: "folder-card-one",
-    },
-    {
-      title: "Somewhere Else",
-      artist: "ON REPEAT",
-      tone: "folder-card-two",
-    },
-    {
-      title: "Slow Motion",
-      artist: "A LITTLE LATER",
-      tone: "folder-card-three",
-    },
-    {
-      title: "Golden Hour",
-      artist: "IN YOUR ROTATION",
-      tone: "folder-card-four",
-    },
-  ];
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadAlbumCovers() {
+      const artists = [
+        "The Weeknd",
+        "Frank Ocean",
+        "SZA",
+        "Travis Scott",
+      ];
+
+      try {
+        const results = await Promise.all(
+          artists.map(async (artist) => {
+            const response = await fetch(
+              `https://itunes.apple.com/search?term=${encodeURIComponent(artist)}&entity=album&limit=20`
+            );
+
+            if (!response.ok) return [];
+
+            const data = await response.json();
+
+            const albums = (data.results || []).filter(
+              (album) =>
+                album.artistName?.toLowerCase().includes(
+                  artist.toLowerCase()
+                ) &&
+                album.artworkUrl100
+            );
+
+            return albums.slice(0, 3);
+          })
+        );
+
+        if (cancelled) return;
+
+        const combined = results
+          .flat()
+          .filter(
+            (album, index, self) =>
+              index ===
+              self.findIndex(
+                (item) => item.collectionId === album.collectionId
+              )
+          );
+
+        // Randomise the covers on each fresh page load.
+        const shuffled = [...combined].sort(
+          () => Math.random() - 0.5
+        );
+
+        setAlbumCovers(shuffled.slice(0, 4));
+      } catch (error) {
+        console.error("Album artwork loading error:", error);
+      }
+    }
+
+    loadAlbumCovers();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const currentTitle = spotifyTrack?.name || "Your soundtrack";
   const currentArtist = spotifyTrack?.artists || "Connect Spotify to begin";
   const currentImage = spotifyTrack?.image;
+
+  const recommendations = albumCovers.map((album, index) => ({
+    title: album.collectionName,
+    artist: album.artistName,
+    image: album.artworkUrl100?.replace(
+      "100x100bb",
+      "600x600bb"
+    ),
+    tone: `folder-card-${index + 1}`,
+  }));
 
   return (
     <div
@@ -211,15 +234,21 @@ function HeroArtwork({ spotifyTrack }) {
       onMouseLeave={() => setExpanded(false)}
     >
       <div className="music-folder-heading">
-        <span className="music-folder-kicker">YOUR MUSIC, IN MOTION</span>
-        <span className="music-folder-brand">ARTILIC / 001</span>
+        <span className="music-folder-kicker">
+          YOUR MUSIC, IN MOTION
+        </span>
+        <span className="music-folder-brand">
+          ARTILIC / 001
+        </span>
       </div>
 
       <button
         className="music-folder-trigger"
         onClick={() => setExpanded((value) => !value)}
         aria-expanded={expanded}
-        aria-label={expanded ? "Close music folder" : "Open music folder"}
+        aria-label={
+          expanded ? "Close music folder" : "Open music folder"
+        }
       >
         <span className="music-folder-tab">
           <Music2 size={15} />
@@ -235,7 +264,9 @@ function HeroArtwork({ spotifyTrack }) {
                 x: expanded
                   ? (index - 1.5) * 78
                   : (index - 1.5) * 32,
-                y: expanded ? (index % 2 ? 8 : -8) : 0,
+                y: expanded
+                  ? (index % 2 ? 8 : -8)
+                  : 0,
                 rotate: expanded
                   ? (index - 1.5) * 8
                   : (index - 1.5) * 5,
@@ -246,18 +277,26 @@ function HeroArtwork({ spotifyTrack }) {
                 stiffness: 130,
                 damping: 17,
               }}
-              style={{ zIndex: index + 1 }}
+              style={{
+                zIndex: index + 1,
+                backgroundImage: song.image
+                  ? `url("${song.image}")`
+                  : undefined,
+                backgroundSize: "cover",
+                backgroundPosition: "center",
+              }}
             >
               <span className="folder-card-index">
                 0{index + 1}
               </span>
 
-              <span className="folder-card-art">
-                {index === 0 ? "M." : index === 1 ? "S." : index === 2 ? "Ⅱ" : "✳"}
+              <span className="folder-card-title">
+                {song.title}
               </span>
 
-              <span className="folder-card-title">{song.title}</span>
-              <span className="folder-card-artist">{song.artist}</span>
+              <span className="folder-card-artist">
+                {song.artist}
+              </span>
             </motion.div>
           ))}
 
@@ -280,7 +319,11 @@ function HeroArtwork({ spotifyTrack }) {
               className="folder-current-cover"
               style={
                 currentImage
-                  ? { backgroundImage: `url("${currentImage}")` }
+                  ? {
+                      backgroundImage: `url("${currentImage}")`,
+                      backgroundSize: "cover",
+                      backgroundPosition: "center",
+                    }
                   : {}
               }
             >
@@ -291,6 +334,7 @@ function HeroArtwork({ spotifyTrack }) {
               <span className="folder-current-label">
                 {spotifyTrack ? "NOW PLAYING" : "YOUR SOUNDTRACK"}
               </span>
+
               <strong>{currentTitle}</strong>
               <small>{currentArtist}</small>
             </div>
@@ -342,82 +386,6 @@ function HeroArtwork({ spotifyTrack }) {
         <span>PLAY THEM DIFFERENTLY.</span>
       </div>
     </div>
-  );
-}
-
-/* =========================================
-   HERO
-========================================= */
-
-function Hero({ spotifyTrack }) {
-  return (
-    <section className="hero">
-      <div className="hero-grid" />
-
-      <div className="hero-topline">
-        <span>AN EXPERIMENT IN MUSIC & VISUALS</span>
-        <span>EST. 2026 — INDEPENDENT CREATIVE PROJECT</span>
-      </div>
-
-      <div className="hero-main">
-        <motion.div
-          className="hero-copy"
-          initial="hidden"
-          animate="visible"
-          variants={{
-            visible: {
-              transition: { staggerChildren: 0.15 },
-            },
-          }}
-        >
-          <motion.div variants={fadeUp} className="eyebrow">
-            <span className="live-dot" />
-            MUSIC, REIMAGINED.
-          </motion.div>
-
-          <motion.h1 variants={fadeUp}>
-            Every song
-            <br />
-            has a <span className="outline-word">world.</span>
-          </motion.h1>
-
-          <motion.p variants={fadeUp} className="hero-description">
-            Music is more than something you hear.
-            Explore a visual universe built around the
-            feeling, the rhythm and the words.
-          </motion.p>
-
-          <motion.div variants={fadeUp} className="hero-actions">
-            <a href="#worlds" className="button-primary">
-              Explore the worlds <ArrowUpRight size={17} />
-            </a>
-
-            <a href="#about" className="button-text">
-              Discover Artilic <ArrowRight size={16} />
-            </a>
-          </motion.div>
-        </motion.div>
-
-        <motion.div
-          className="hero-visual"
-          initial={{ opacity: 0, scale: 0.85, rotate: 5 }}
-          animate={{ opacity: 1, scale: 1, rotate: 0 }}
-          transition={{ duration: 1.5, ease: [0.16, 1, 0.3, 1] }}
-        >
-          <HeroArtwork spotifyTrack={spotifyTrack} />
-        </motion.div>
-      </div>
-
-      <div className="hero-bottom">
-        <span>ANOTHER WAY TO EXPERIENCE MUSIC.</span>
-
-        <a href="#worlds">
-          SCROLL TO EXPLORE <ArrowDown size={14} />
-        </a>
-
-        <span>01 / 07</span>
-      </div>
-    </section>
   );
 }
 
@@ -550,13 +518,49 @@ function WorldCard({ world, index }) {
 }
 
 function Worlds() {
+  const sectionRef = useRef(null);
+
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start 85%", "end 35%"],
+  });
+
+  const fillHeight = useTransform(
+    scrollYProgress,
+    [0, 1],
+    ["0%", "100%"]
+  );
+
   return (
-    <section className="worlds-section" id="worlds">
+    <section
+      className="worlds-section"
+      id="worlds"
+      ref={sectionRef}
+    >
       <div className="section-heading">
         <div>
-          <span className="section-eyebrow">01 — THE COLLECTION</span>
+          <span className="section-eyebrow">
+            01 — THE COLLECTION
+          </span>
+
           <h2>
-            Choose your <span>universe.</span>
+            Choose your{" "}
+            <span
+              className="universe-scroll-fill"
+              style={{
+                backgroundImage:
+                  "linear-gradient(to bottom, #b6ff6b, #b6ff6b)",
+                backgroundRepeat: "no-repeat",
+                backgroundSize: `100% ${fillHeight.get()}`,
+                backgroundPosition: "bottom",
+                WebkitBackgroundClip: "text",
+                backgroundClip: "text",
+                color: "transparent",
+                WebkitTextStroke: "1px #b6ff6b",
+              }}
+            >
+              universe.
+            </span>
           </h2>
         </div>
 
@@ -568,13 +572,16 @@ function Worlds() {
 
       <div className="worlds-grid">
         {worlds.map((world, index) => (
-          <WorldCard key={world.number} world={world} index={index} />
+          <WorldCard
+            key={world.number}
+            world={world}
+            index={index}
+          />
         ))}
       </div>
     </section>
   );
 }
-
 /* =========================================
    ABOUT + FOOTER
 ========================================= */
@@ -775,12 +782,16 @@ export default function App() {
       </style>
 
       <Navbar
-        spotifyConnected={spotifyConnected}
-        spotifyLoading={spotifyLoading}
-        spotifyError={spotifyError}
-        onConnect={handleConnectSpotify}
-        onDisconnect={handleDisconnectSpotify}
-      />
+          spotifyError={spotifyError}
+        />
+
+        <Hero
+          spotifyTrack={spotifyTrack}
+          spotifyConnected={spotifyConnected}
+          spotifyLoading={spotifyLoading}
+          onConnect={handleConnectSpotify}
+          onDisconnect={handleDisconnectSpotify}
+        />
 
       <Hero spotifyTrack={spotifyTrack} />
 
