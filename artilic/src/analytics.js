@@ -1,4 +1,4 @@
-
+const GA_MEASUREMENT_ID = "G-NDQPH4WG2E";
 let lastTrackedPage = "";
 
 export function trackPageView() {
